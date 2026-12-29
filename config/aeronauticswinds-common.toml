@@ -1026,17 +1026,14 @@
 	#How much colder the air gets for every hundred blocks of height [degrees C]. 8.5 as made: freezing some two hundred blocks over a temperate sea. Lower for a world with very tall terrain (2 keeps a plain at y 500 mild); 0 and height makes no difference.
 	# Default: 8.5
 	# Range: 0.0 ~ 50.0
-	# Настройка для Earth Platform: мягкое охлаждение для высоких гор
 	altitudeCoolingPer100Blocks = 3.5
 	#Blocks over the sea below which height does not cool the air at all. Set it to where a tall world's ordinary ground lies, and only its mountains are colder.
 	# Default: 0.0
 	# Range: 0.0 ~ 4000.0
-	# Настройка для Earth Platform: средняя высота равнины ~600 блоков
 	altitudeCoolingStartsAt = 300.0
 	#The most that height ever cools the air by [degrees C], however high. 300 is as good as no limit; 20 keeps the highest peak no more than twenty degrees colder than the sea.
 	# Default: 300.0
 	# Range: 0.0 ~ 300.0
-	# Настройка для Earth Platform: ограничение охлаждения
 	altitudeCoolingMost = 25.0
 
 [dimensions]
