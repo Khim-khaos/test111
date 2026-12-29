@@ -45,7 +45,7 @@
 	#Draw winter aurora curtains on clear polar nights.
 	#They appear far from the equator (|Z| beyond about 1200), at night, in winter,
 	#and only when the sky is clear enough to see through.
-	enableAurora = true
+	enableAurora = false
 
 [atmosphere]
 	#Enable dynamic seasonal color transitions for foliage, leaves, and grass.
