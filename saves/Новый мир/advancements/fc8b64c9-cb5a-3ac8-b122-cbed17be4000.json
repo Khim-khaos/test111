@@ -1,0 +1,163 @@
+{
+  "create:root": {
+    "criteria": {
+      "0": "2026-12-29 20:08:08 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/misc/coal": {
+    "criteria": {
+      "has_coal_block": "2026-12-29 20:08:08 +0700"
+    },
+    "done": true
+  },
+  "create:wrench_goggles": {
+    "criteria": {
+      "0": "2026-12-29 20:08:08 +0700"
+    },
+    "done": false
+  },
+  "minecraft:recipes/decorations/crafting_table": {
+    "criteria": {
+      "unlock_right_away": "2026-12-29 20:08:08 +0700"
+    },
+    "done": true
+  },
+  "simulated:root": {
+    "criteria": {
+      "0": "2026-12-29 20:08:08 +0700"
+    },
+    "done": true
+  },
+  "aeronautics:high_fashion": {
+    "criteria": {
+      "0": "2026-12-29 20:08:08 +0700"
+    },
+    "done": true
+  },
+  "aeronautics:root": {
+    "criteria": {
+      "0": "2026-12-29 20:08:08 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/building_blocks/mud_bricks": {
+    "criteria": {
+      "has_packed_mud": "2026-12-29 20:08:08 +0700"
+    },
+    "done": true
+  },
+  "create:burner": {
+    "criteria": {
+      "0": "2026-12-29 20:08:08 +0700"
+    },
+    "done": true
+  },
+  "earthplatform:earth/world_traveler": {
+    "criteria": {
+      "1": "2026-12-29 20:08:11 +0700",
+      "2": "2026-12-29 20:20:36 +0700"
+    },
+    "done": false
+  },
+  "earthplatform:earth/far_from_home": {
+    "criteria": {
+      "far_from_home": "2026-12-29 20:08:11 +0700"
+    },
+    "done": true
+  },
+  "earthplatform:earth/globetrotter": {
+    "criteria": {
+      "1": "2026-12-29 20:08:11 +0700",
+      "2": "2026-12-29 20:20:36 +0700"
+    },
+    "done": false
+  },
+  "earthplatform:earth/root": {
+    "criteria": {
+      "on_the_earth": "2026-12-29 20:08:12 +0700"
+    },
+    "done": true
+  },
+  "minecraft:adventure/adventuring_time": {
+    "criteria": {
+      "minecraft:birch_forest": "2026-12-29 20:20:46 +0700",
+      "minecraft:savanna": "2026-12-29 20:08:13 +0700",
+      "minecraft:plains": "2026-12-29 20:08:12 +0700"
+    },
+    "done": false
+  },
+  "sereneseasons:recipes/redstone/season_sensor": {
+    "criteria": {
+      "has_calendar": "2026-12-29 20:10:42 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/decorations/chest": {
+    "criteria": {
+      "has_lots_of_items": "2026-12-29 20:10:48 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/transportation/cherry_boat": {
+    "criteria": {
+      "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/transportation/bamboo_raft": {
+    "criteria": {
+      "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/transportation/spruce_boat": {
+    "criteria": {
+      "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/transportation/birch_boat": {
+    "criteria": {
+      "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/transportation/oak_boat": {
+    "criteria": {
+      "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/transportation/mangrove_boat": {
+    "criteria": {
+      "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "earthplatform:earth/border_crosser": {
+    "criteria": {
+      "border_crosser": "2026-12-29 20:20:36 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/transportation/acacia_boat": {
+    "criteria": {
+      "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/transportation/jungle_boat": {
+    "criteria": {
+      "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/transportation/dark_oak_boat": {
+    "criteria": {
+      "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "DataVersion": 3955
+}

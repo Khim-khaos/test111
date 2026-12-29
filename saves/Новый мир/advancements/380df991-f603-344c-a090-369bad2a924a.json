@@ -1,0 +1,145 @@
+{
+  "minecraft:recipes/decorations/crafting_table": {
+    "criteria": {
+      "unlock_right_away": "2026-12-29 15:44:28 +0700"
+    },
+    "done": true
+  },
+  "cold_sweat:root": {
+    "criteria": {
+      "requirement": "2026-12-29 15:44:28 +0700"
+    },
+    "done": true
+  },
+  "cold_sweat:recipes/thermometer": {
+    "criteria": {
+      "temperature": "2026-12-29 15:44:29 +0700"
+    },
+    "done": true
+  },
+  "cold_sweat:extreme_temps": {
+    "criteria": {
+      "requirement": "2026-12-29 15:44:29 +0700"
+    },
+    "done": true
+  },
+  "earthplatform:earth/world_traveler": {
+    "criteria": {
+      "1": "2026-12-29 15:55:53 +0700",
+      "2": "2026-12-29 15:57:09 +0700"
+    },
+    "done": false
+  },
+  "earthplatform:earth/root": {
+    "criteria": {
+      "on_the_earth": "2026-12-29 15:55:53 +0700"
+    },
+    "done": true
+  },
+  "minecraft:adventure/adventuring_time": {
+    "criteria": {
+      "minecraft:savanna": "2026-12-29 15:57:09 +0700",
+      "minecraft:plains": "2026-12-29 15:55:53 +0700"
+    },
+    "done": false
+  },
+  "earthplatform:earth/globetrotter": {
+    "criteria": {
+      "1": "2026-12-29 15:55:53 +0700",
+      "2": "2026-12-29 15:57:09 +0700"
+    },
+    "done": false
+  },
+  "earthplatform:earth/far_from_home": {
+    "criteria": {
+      "far_from_home": "2026-12-29 15:57:09 +0700"
+    },
+    "done": true
+  },
+  "earthplatform:earth/border_crosser": {
+    "criteria": {
+      "border_crosser": "2026-12-29 15:57:09 +0700"
+    },
+    "done": true
+  },
+  "create:root": {
+    "criteria": {
+      "0": "2026-12-29 15:57:37 +0700"
+    },
+    "done": true
+  },
+  "simulated:root": {
+    "criteria": {
+      "0": "2026-12-29 15:57:37 +0700"
+    },
+    "done": true
+  },
+  "aeronautics:root": {
+    "criteria": {
+      "0": "2026-12-29 15:57:37 +0700"
+    },
+    "done": true
+  },
+  "create:wrench_goggles": {
+    "criteria": {
+      "0": "2026-12-29 18:04:20 +0700",
+      "1": "2026-12-29 15:58:04 +0700"
+    },
+    "done": true
+  },
+  "aeronautics:recipes/misc/aviators_goggles": {
+    "criteria": {
+      "has_ingredient": "2026-12-29 15:58:04 +0700"
+    },
+    "done": true
+  },
+  "aeronautics:high_fashion": {
+    "criteria": {
+      "0": "2026-12-29 15:58:07 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/building_blocks/mud_bricks": {
+    "criteria": {
+      "has_packed_mud": "2026-12-29 18:01:28 +0700"
+    },
+    "done": true
+  },
+  "cold_sweat:get_soul_lamp": {
+    "criteria": {
+      "requirement": "2026-12-29 18:02:32 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/decorations/chest": {
+    "criteria": {
+      "has_lots_of_items": "2026-12-29 18:02:34 +0700"
+    },
+    "done": true
+  },
+  "minecraft:recipes/misc/coal": {
+    "criteria": {
+      "has_coal_block": "2026-12-29 18:02:55 +0700"
+    },
+    "done": true
+  },
+  "cold_sweat:recipes/waterskin": {
+    "criteria": {
+      "temperature": "2026-12-29 18:02:56 +0700"
+    },
+    "done": true
+  },
+  "cold_sweat:use_hearth": {
+    "criteria": {
+      "placed_hearth": "2026-12-29 18:03:01 +0700"
+    },
+    "done": false
+  },
+  "create:burner": {
+    "criteria": {
+      "0": "2026-12-29 18:03:41 +0700"
+    },
+    "done": true
+  },
+  "DataVersion": 3955
+}

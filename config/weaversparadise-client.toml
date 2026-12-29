@@ -1,0 +1,18 @@
+guidedWarning = false
+versionWarning = true
+fullArmor = false
+skinLayersCompatibility = true
+#Items that prevent thigh highs rendering
+thighHighsRestrictors = ["weaversparadise:astolfo_cosmetics", "weaversparadise:bridget_cosmetics", "weaversparadise:felix_cosmetics", "weaversparadise:griffith_cosmetics", "weaversparadise:niko_cosmetics", "weaversparadise:gabriel_cosmetics", "weaversparadise:giselle_cosmetics", "weaversparadise:mikkela_cosmetics", "weaversparadise:expie_cosmetics", "weaversparadise:gaster_cosmetics", "weaversparadise:ralsei_cosmetics", "weaversparadise:minos_prime_cosmetics", "weaversparadise:jaya_utomo_cosmetics"]
+#Items that prevent hand warmers rendering
+handWarmersRestrictors = ["weaversparadise:astolfo_cosmetics", "weaversparadise:bridget_cosmetics", "weaversparadise:felix_cosmetics", "weaversparadise:griffith_cosmetics", "weaversparadise:niko_cosmetics", "weaversparadise:gabriel_cosmetics", "weaversparadise:giselle_cosmetics", "weaversparadise:mikkela_cosmetics", "weaversparadise:expie_cosmetics", "weaversparadise:gaster_cosmetics", "weaversparadise:ralsei_cosmetics", "weaversparadise:minos_prime_cosmetics", "weaversparadise:jaya_utomo_cosmetics"]
+#Items that prevent pants rendering
+pantsRestrictors = []
+#Items that prevent upperwear rendering
+shirtRestrictors = ["weaversparadise:astolfo_cosmetics", "weaversparadise:bridget_cosmetics", "weaversparadise:felix_cosmetics", "weaversparadise:griffith_cosmetics", "weaversparadise:niko_cosmetics", "weaversparadise:gabriel_cosmetics", "weaversparadise:giselle_cosmetics", "weaversparadise:mikkela_cosmetics", "weaversparadise:expie_cosmetics", "weaversparadise:gaster_cosmetics", "weaversparadise:ralsei_cosmetics", "weaversparadise:minos_prime_cosmetics", "weaversparadise:jaya_utomo_cosmetics"]
+#Items that prevent choker rendering
+chokerRestrictors = ["weaversparadise:astolfo_cosmetics", "weaversparadise:bridget_cosmetics", "weaversparadise:felix_cosmetics", "weaversparadise:griffith_cosmetics", "weaversparadise:niko_cosmetics", "weaversparadise:gabriel_cosmetics", "weaversparadise:giselle_cosmetics", "weaversparadise:mikkela_cosmetics", "weaversparadise:expie_cosmetics", "weaversparadise:gaster_cosmetics", "weaversparadise:ralsei_cosmetics", "weaversparadise:minos_prime_cosmetics", "weaversparadise:jaya_utomo_cosmetics"]
+#Items that prevent hats rendering
+hatsRestrictors = ["weaversparadise:astolfo_cosmetics", "weaversparadise:bridget_cosmetics", "weaversparadise:felix_cosmetics", "weaversparadise:griffith_cosmetics", "weaversparadise:niko_cosmetics", "weaversparadise:gabriel_cosmetics", "weaversparadise:giselle_cosmetics", "weaversparadise:mikkela_cosmetics", "weaversparadise:expie_cosmetics", "weaversparadise:gaster_cosmetics", "weaversparadise:ralsei_cosmetics", "weaversparadise:minos_prime_cosmetics", "weaversparadise:jaya_utomo_cosmetics"]
+#Items that prevent skirts rendering
+skirtsRestrictors = ["weaversparadise:astolfo_cosmetics", "weaversparadise:bridget_cosmetics", "weaversparadise:felix_cosmetics", "weaversparadise:griffith_cosmetics", "weaversparadise:niko_cosmetics", "weaversparadise:gabriel_cosmetics", "weaversparadise:giselle_cosmetics", "weaversparadise:mikkela_cosmetics", "weaversparadise:expie_cosmetics", "weaversparadise:gaster_cosmetics", "weaversparadise:ralsei_cosmetics", "weaversparadise:minos_prime_cosmetics", "weaversparadise:jaya_utomo_cosmetics"]

@@ -1,0 +1,15 @@
+#Grow other mods' trees on the Earth where their rule files say. Needs a world restart to change.
+trees = true
+#Also keep the trees other mods already add to vanilla biomes to the climates their rule files give
+#(otherwise, for example, a mod's coconut palms grow on every beach, the Baltic's included).
+climateForModTrees = true
+#Place other mods' flowers, bushes, rocks and other ground plants on the Earth.
+plants = true
+#Multiplies how many added trees grow. Needs a world restart to change.
+# Default: 1.0
+# Range: 0.0 ~ 10.0
+treeDensity = 1.0
+#Multiplies how many modded ground plants grow.
+# Default: 1.0
+# Range: 0.0 ~ 10.0
+plantDensity = 1.0
