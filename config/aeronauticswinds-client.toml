@@ -30,7 +30,7 @@
 	#Stop rendering Aeronautics clouds above this camera Y; useful for space gameplay.
 	# Default: 512.0
 	# Range: 192.0 ~ 100000.0
-	cloudRenderCutoffY = 512.0
+	cloudRenderCutoffY = 9512.0
 	#Draw a second, thin sheet of high ice cloud above the weather deck.
 	#It is what gives the sky depth: the two layers drift past each other at
 	#different speeds. Turn it off to save a little fill rate.

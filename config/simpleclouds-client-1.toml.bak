@@ -14,7 +14,7 @@ clientSideSpeedModifier = 1.0
 #Default: 128
 # Default: 128
 # Range: 0 ~ 2048
-clientSideCloudHeight = 2500
+clientSideCloudHeight = 2048
 #Specifies the allowed dimensions that Simple Clouds is active in.
 dimensionWhitelist = ["minecraft:overworld", "earthplatform:cubic"]
 #Specifies if the dimension whitelist should instead be use as a blacklist.
@@ -93,9 +93,9 @@ showVivecraftNotice = true
 	#Default: true
 	renderStormFog = true
 	#Specifies the quality of the level of detail. A lower setting makes clouds lower quality faster.
-	#Default: HIGH
+	#Default: LOW
 	#Allowed Values: LOW, MEDIUM, HIGH
-	levelOfDetail = "HIGH"
+	levelOfDetail = "LOW"
 	#Culls cloud chunks not visible to the player. Generally should not be disabled, but can fix visual issues when looking around fast with higher frames per mesh generation values.
 	#Default: true
 	frustumCulling = true

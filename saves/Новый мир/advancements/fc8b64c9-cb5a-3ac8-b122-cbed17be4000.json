@@ -81,6 +81,7 @@
   },
   "minecraft:adventure/adventuring_time": {
     "criteria": {
+      "minecraft:taiga": "2026-12-29 20:48:39 +0700",
       "minecraft:birch_forest": "2026-12-29 20:20:46 +0700",
       "minecraft:savanna": "2026-12-29 20:08:13 +0700",
       "minecraft:plains": "2026-12-29 20:08:12 +0700"
@@ -135,12 +136,6 @@
     },
     "done": true
   },
-  "earthplatform:earth/border_crosser": {
-    "criteria": {
-      "border_crosser": "2026-12-29 20:20:36 +0700"
-    },
-    "done": true
-  },
   "minecraft:recipes/transportation/acacia_boat": {
     "criteria": {
       "in_water": "2026-12-29 20:19:01 +0700"
@@ -156,6 +151,12 @@
   "minecraft:recipes/transportation/dark_oak_boat": {
     "criteria": {
       "in_water": "2026-12-29 20:19:01 +0700"
+    },
+    "done": true
+  },
+  "earthplatform:earth/border_crosser": {
+    "criteria": {
+      "border_crosser": "2026-12-29 20:20:36 +0700"
     },
     "done": true
   },

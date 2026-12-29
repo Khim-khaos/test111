@@ -7,7 +7,7 @@
 	cloudRenderDistance = 2000
 	#Qualite du raymarch volumetrique PA: LOW=24 etapes a 25%, LOW_24=32 etapes a 37.5%, MEDIUM=40 etapes a 50%, HIGH=64 etapes a 50%, ULTRA=96 etapes a 75%
 	#Allowed Values: LOW, LOW_24, MEDIUM, HIGH, ULTRA
-	cloudRaymarchQuality = "MEDIUM"
+	cloudRaymarchQuality = "LOW"
 	#Enable the Project Atmosphere CloudField volume renderer when Simple Clouds is not installed. Disable this as a persistent kill switch to fall back to vanilla clouds.
 	cloudFieldRendererEnabled = true
 	#Enable the PA-native volumetric cloud pipeline (weather-map + global raymarch). When disabled, the legacy per-field CloudField renderer is used instead.
