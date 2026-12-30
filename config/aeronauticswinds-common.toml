@@ -674,7 +674,7 @@
 	#Raises (or, negative, lowers) the whole sky by this many blocks: the cloud decks, where rain starts under them, the air cooling and thinning with height and the sights of the upper air. For worlds built tall, or bases the clouds sit in.
 	# Default: 0
 	# Range: -64 ~ 512
-	skyHeightOffset = 0
+	skyHeightOffset = 500
 
 [weather_kinds]
 	#Let the natural weather turn to breeze. Off, the next milder kind comes in its place. Weather set by command is never held back.
