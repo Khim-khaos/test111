@@ -234,3 +234,76 @@ shelterCheckRadius = 4
 # Maximum effect reduction granted by full shelter.
 shelterReduction = 0.75
 
+# Altitude band definition.
+# Earth Platform only: covers the part of its vertical range below the vanilla bands.
+# EarthTemperature already applies a 0.0065 C/m height correction, so the modifier stays
+# neutral; matching this band keeps Cold Sweat's built-in elevation modifier suppressed here.
+[[bands]]
+# Unique name used by commands, messages, and saved player state.
+id = "earth_deep_rock"
+# Turn this band on or off.
+enabled = true
+# Dimensions this band applies to.
+dimensions = ["earthplatform:cubic"]
+# WHITELIST applies only to listed dimensions; BLACKLIST excludes them.
+dimensionMode = "WHITELIST"
+# Inclusive lower Y level for this band.
+minY = -16384
+# Inclusive upper Y level; omit it for an open-ended band.
+maxY = -65
+# Value at this band's minY.
+temperatureModifier = 0.0
+# ADD adds temperature; MULTIPLY scales it (1.0 = unchanged).
+modifierMode = "ADD"
+# Whether wind increases this band's temperature severity when the player is exposed.
+enableWindExposure = false
+# Wind severity at full exposure, from 0.0 (none) to 1.0 (strong).
+windStrength = 0.0
+# Higher priority wins when multiple bands match.
+priority = 12
+# Message displayed when entering this band; leave blank to disable it.
+actionbarMessage = "Deep below the surface, the rock holds its heat."
+# How long this band's action-bar message remains visible, in ticks.
+actionbarDisplayTicks = 100
+# Whether enclosed cover reduces this band's temperature effect.
+enableShelterCheck = true
+# Block radius used when checking nearby cover.
+shelterCheckRadius = 4
+# Maximum effect reduction granted by full shelter.
+shelterReduction = 0.20
+
+# Altitude band definition.
+# Earth Platform only: open-ended band above the vanilla bands, up to the world top at Y 16383.
+# Height cooling comes from Earth Platform's climate model, so this modifier stays neutral.
+[[bands]]
+# Unique name used by commands, messages, and saved player state.
+id = "earth_stratosphere"
+# Turn this band on or off.
+enabled = true
+# Dimensions this band applies to.
+dimensions = ["earthplatform:cubic"]
+# WHITELIST applies only to listed dimensions; BLACKLIST excludes them.
+dimensionMode = "WHITELIST"
+# Inclusive lower Y level for this band.
+minY = 4097
+# Value at this band's minY.
+temperatureModifier = 0.0
+# ADD adds temperature; MULTIPLY scales it (1.0 = unchanged).
+modifierMode = "ADD"
+# Whether wind increases this band's temperature severity when the player is exposed.
+enableWindExposure = true
+# Wind severity at full exposure, from 0.0 (none) to 1.0 (strong).
+windStrength = 1.0
+# Higher priority wins when multiple bands match.
+priority = 35
+# Message displayed when entering this band; leave blank to disable it.
+actionbarMessage = "There is almost no air left up here."
+# How long this band's action-bar message remains visible, in ticks.
+actionbarDisplayTicks = 100
+# Whether enclosed cover reduces this band's temperature effect.
+enableShelterCheck = true
+# Block radius used when checking nearby cover.
+shelterCheckRadius = 4
+# Maximum effect reduction granted by full shelter.
+shelterReduction = 0.75
+

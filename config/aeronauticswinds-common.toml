@@ -1026,15 +1026,15 @@
 	#How much colder the air gets for every hundred blocks of height [degrees C]. 8.5 as made: freezing some two hundred blocks over a temperate sea. Lower for a world with very tall terrain (2 keeps a plain at y 500 mild); 0 and height makes no difference.
 	# Default: 8.5
 	# Range: 0.0 ~ 50.0
-	altitudeCoolingPer100Blocks = 3.5
+	altitudeCoolingPer100Blocks = 0.65
 	#Blocks over the sea below which height does not cool the air at all. Set it to where a tall world's ordinary ground lies, and only its mountains are colder.
 	# Default: 0.0
 	# Range: 0.0 ~ 4000.0
-	altitudeCoolingStartsAt = 300.0
+	altitudeCoolingStartsAt = 0.0
 	#The most that height ever cools the air by [degrees C], however high. 300 is as good as no limit; 20 keeps the highest peak no more than twenty degrees colder than the sea.
 	# Default: 300.0
 	# Range: 0.0 ~ 300.0
-	altitudeCoolingMost = 25.0
+	altitudeCoolingMost = 107.0
 
 [dimensions]
 	#The air of other dimensions, for worlds that aren't the Overworld's kind of place: a moon with no air, a planet whose thin air blows fast and pushes at nothing. Entries are parted by semicolons, each 'dimension = key:value, key:value', and a * in the dimension's name stands for anything. Keys: air (none, thin, thick or normal: a ready-made set), wind_speed and wind_force (times the Overworld's; the force is how hard a wind of the same speed pushes), weather and seasons (true or false), temperature (a fixed reading, degrees C), temperature_offset, storminess (how stormy its weather is, times the world's) and without (kinds of weather it never has, parted by /, each giving way to the next milder). For example 'mymod:moon = air:none; mymod:*_orbit = air:none; mymod:mars = wind_speed:1.6, wind_force:0.017, weather:false; minecraft:overworld = storminess:1.5, without:blizzard/hail'. Data packs can say the same in data/<namespace>/aeronauticswinds/dimension_air/<name>.json, which is how the mod knows Create: Northstar's and Ad Astra's worlds already; what is written here wins. '/atmospherics info' tells what is in force where you stand.
