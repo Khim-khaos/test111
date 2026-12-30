@@ -31,7 +31,9 @@ authors="Khim_Khaosow"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Example mod description.
+Compatibility bridge that lets Create: Atmospherics use Earth Platform's geographic
+climate as the air temperature in earthplatform:cubic, keeping Cold Sweat, Serene
+Seasons and Create: Atmospherics' own weather consistent in that dimension.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
@@ -69,4 +71,34 @@ config="${mod_id}.mixins.json"
     # This version range declares a minimum of the current minecraft version up to but not including the next major version
     versionRange="${minecraft_version_range}"
     ordering="NONE"
+    side="BOTH"
+
+# Optional integration partners. ClimateSync loads and runs without any of them;
+# when present, they are loaded before ClimateSync so its mixin can target their classes.
+[[dependencies.${mod_id}]]
+    modId="earthplatform"
+    type="optional"
+    versionRange="[0.1.0-beta.99,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="aeronauticswinds"
+    type="optional"
+    versionRange="[2.1.1,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="cold_sweat"
+    type="optional"
+    versionRange="[2.4.5,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="sereneseasons"
+    type="optional"
+    versionRange="[10.1.0,)"
+    ordering="AFTER"
     side="BOTH"
