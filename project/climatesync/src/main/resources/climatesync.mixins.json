@@ -3,7 +3,9 @@
   "package": "com.climatesync.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "WindsSimSimulationMixin"
+    "WindsSimSimulationMixin",
+    "BiomeTempModifierMixin",
+    "EarthTemperatureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

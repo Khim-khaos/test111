@@ -6,7 +6,9 @@ import com.climatesync.compat.ClimateSyncHooks;
 import com.climatesync.compat.ColdSweatBridge;
 import com.climatesync.compat.ColdSweatSeasonBridge;
 import com.climatesync.compat.CompatState;
+import com.climatesync.compat.DiurnalReference;
 import com.climatesync.compat.EarthPlatformBridge;
+import com.climatesync.compat.SableProjection;
 import com.enzonic.aeronauticswinds.WindsSim;
 import com.enzonic.aeronauticswinds.weather.BiomeWeather;
 import com.momosoftworks.coldsweat.api.temperature.modifier.BiomeTempModifier;
@@ -68,7 +70,6 @@ public final class ClimateDiagnostics {
     // every block entity candidate, so resolving Class/Field/Method on each call would dominate.
     private static volatile Object sableHelper;
     private static volatile boolean sableHelperResolved;
-    private static volatile Method sableProjectMethod;
     private static volatile Method sableGetContainingEntityMethod;
     private static volatile Method sableGetContainerMethod;
     private static volatile Method sableGetAllSubLevelsMethod;
@@ -131,7 +132,7 @@ public final class ClimateDiagnostics {
 
         // --- Create: Atmospherics at the player block (calculation in the player's coordinates) ---
         WindsSim.Simulation sim = WindsSim.forLevel(level);
-        Vec3 playerProjected = projectOutOfSubLevel(level, Vec3.atCenterOf(playerBlock));
+        Vec3 playerProjected = SableProjection.projectOutOfSubLevel(level, Vec3.atCenterOf(playerBlock));
         AtmosphericsSample playerSample = sampleAtmospherics(level, sim, playerBlock, playerProjected, dayTime);
         double atmosphericsAtPlayerDisplayed = roundToTenth(playerSample.finalC);
 
@@ -141,7 +142,7 @@ public final class ClimateDiagnostics {
         boolean thermometerFound = thermometerBlock != null;
         boolean thermometerClassFound = thermometerClass() != null;
         Vec3 thermometerProjected = thermometerFound
-                ? projectOutOfSubLevel(level, Vec3.atCenterOf(thermometerBlock))
+                ? SableProjection.projectOutOfSubLevel(level, Vec3.atCenterOf(thermometerBlock))
                 : null;
         AtmosphericsSample thermometerSample = thermometerFound
                 ? sampleAtmospherics(level, sim, thermometerBlock, thermometerProjected, dayTime)
@@ -184,9 +185,22 @@ public final class ClimateDiagnostics {
         Holder<Biome> centerBiomeUncached = safeUncachedNoiseBiome(level, playerBlock);
         BlockPos thermometerWorldBlock = thermometerFound ? BlockPos.containing(thermometerProjected) : null;
 
+        // --- Unified diurnal reference: the central position Create: Atmospherics uses ---
+        // (player block centre projected out of any Sable sublevel, biome via BiomeWeather).
+        // Cold Sweat's 49 samples now receive this flag through DiurnalSyncContext.
+        BlockPos diurnalRefPos = DiurnalReference.referencePosition(level, playerBlock);
+        Holder<Biome> diurnalRefBiome = DiurnalReference.referenceBiome(level, playerBlock);
+        Boolean diurnalRefWet = null;
+        if (diurnalRefBiome != null) {
+            try {
+                diurnalRefWet = diurnalRefBiome.value().hasPrecipitation();
+            } catch (Throwable ignored) {
+            }
+        }
+
         // --- Cold Sweat BiomeTempModifier: reproduce its grid (49 points for a player) aggregated ---
         ColdSweatBiomeStats csBiomeStats = hasColdSweatWorld
-                ? sampleColdSweatBiome(level, player, dayTime, worldModifiers)
+                ? sampleColdSweatBiome(level, player, dayTime, worldModifiers, diurnalRefWet)
                 : new ColdSweatBiomeStats();
 
         // --- Deltas (all in Celsius) ---
@@ -286,7 +300,10 @@ public final class ClimateDiagnostics {
                         + "thermometerSearchCubeWorldBlockEntities=%d thermometerSearchSubLevels=%d "
                         + "thermometerSearchSubLevelBlockEntities=%d "
                         + "thermometerBiomeAw=%s thermometerBiomeLevel=%s thermometerPrecipitationAw=%s "
-                        + "thermometerPrecipitationLevel=%s",
+                        + "thermometerPrecipitationLevel=%s "
+                        + "coldSweatDiurnalReferencePosition=%s coldSweatDiurnalReferenceBiome=%s "
+                        + "coldSweatDiurnalReferenceWet=%s coldSweatDiurnalAppliedWetSamples=%d "
+                        + "coldSweatDiurnalAppliedDrySamples=%d coldSweatBiomeAverageAppliedDiurnal=%s",
                 biomeId(centerBiomeAw), biomeId(centerBiomeLevel), biomeId(centerBiomeManager), biomeId(centerBiomeUncached),
                 precip(centerBiomeAw), precip(centerBiomeLevel), precip(centerBiomeManager),
                 precip(centerBiomeUncached), centerChunkLoaded,
@@ -305,7 +322,12 @@ public final class ClimateDiagnostics {
                 thermometerWorldBlock != null ? biomeId(BiomeWeather.biomeAt(level, thermometerWorldBlock)) : "n/a",
                 thermometerWorldBlock != null ? biomeId(level.getBiome(thermometerWorldBlock)) : "n/a",
                 thermometerWorldBlock != null ? precip(BiomeWeather.biomeAt(level, thermometerWorldBlock)) : "n/a",
-                thermometerWorldBlock != null ? precip(level.getBiome(thermometerWorldBlock)) : "n/a");
+                thermometerWorldBlock != null ? precip(level.getBiome(thermometerWorldBlock)) : "n/a",
+                diurnalRefPos != null ? pos(diurnalRefPos) : "n/a",
+                biomeId(diurnalRefBiome),
+                diurnalRefWet == null ? "n/a" : diurnalRefWet.toString(),
+                csBiomeStats.appliedWetSamples, csBiomeStats.appliedDrySamples,
+                c(csBiomeStats.averageAppliedDiurnal));
         ClimateSync.LOGGER.info(message + extra);
     }
 
@@ -493,7 +515,6 @@ public final class ClimateDiagnostics {
             Class<?> sable = Class.forName("dev.ryanhcode.sable.Sable");
             Object helper = sable.getField("HELPER").get(null);
             sableHelper = helper;
-            sableProjectMethod = helper.getClass().getMethod("projectOutOfSubLevel", Level.class, Vec3.class);
             sableGetContainingEntityMethod = helper.getClass().getMethod("getContaining", Entity.class);
 
             Class<?> containerClass = Class.forName("dev.ryanhcode.sable.api.sublevel.SubLevelContainer");
@@ -517,23 +538,6 @@ public final class ClimateDiagnostics {
         sableHelperResolved = true;
     }
 
-    private static Vec3 projectOutOfSubLevel(Level level, Vec3 pos) {
-        sableResolve();
-        Method method = sableProjectMethod;
-        Object helper = sableHelper;
-        if (method == null || helper == null) {
-            return pos;
-        }
-        try {
-            Object result = method.invoke(helper, level, pos);
-            if (result instanceof Vec3 projected) {
-                return projected;
-            }
-        } catch (Throwable ignored) {
-        }
-        return pos;
-    }
-
     private static final class ThermometerSearch {
         BlockPos pos;
         String reason = "not_found";
@@ -553,9 +557,12 @@ public final class ClimateDiagnostics {
         int awWetSamples;
         int precipitationMismatch;
         int nanSamples;
+        int appliedWetSamples;
+        int appliedDrySamples;
         double averageBase = Double.NaN;
         double averageWetDiurnal = Double.NaN;
         double averageDryDiurnal = Double.NaN;
+        double averageAppliedDiurnal = Double.NaN;
         double averageFinal = Double.NaN;
         String wetCoords = "none";
     }
@@ -605,9 +612,15 @@ public final class ClimateDiagnostics {
      * Earth Platform base at that point and {@code EarthTemperature.coldSweatDiurnal}'s wet/dry
      * amplitude. The precipitation flag from {@code BiomeWeather.biomeAt} (Create: Atmospherics)
      * is recorded separately for comparison.
+     * <p>
+     * The grid composition ({@code wetSamples}/{@code drySamples}/{@code precipitationMismatch})
+     * is always computed from each sample's own biome. The applied diurnal statistics use the
+     * central reference flag when it is available (which is what Cold Sweat now receives through
+     * {@link DiurnalSyncContext}), falling back to the sample's own flag otherwise.
      */
     private static ColdSweatBiomeStats sampleColdSweatBiome(
-            ServerLevel level, ServerPlayer player, long dayTime, List<TempModifier> worldModifiers) {
+            ServerLevel level, ServerPlayer player, long dayTime, List<TempModifier> worldModifiers,
+            Boolean referenceWet) {
         ColdSweatBiomeStats stats = new ColdSweatBiomeStats();
         if (!CompatState.hasColdSweat()) {
             return stats;
@@ -651,6 +664,7 @@ public final class ClimateDiagnostics {
         double sumBase = 0.0;
         double sumWet = 0.0;
         double sumDry = 0.0;
+        double sumApplied = 0.0;
         double sumFinal = 0.0;
         List<String> wetCoords = new ArrayList<>();
         for (BlockPos samplePos : points) {
@@ -670,10 +684,14 @@ public final class ClimateDiagnostics {
             }
             boolean wetCs = biomeCs.value().hasPrecipitation();
             boolean wetAw = biomeAw.value().hasPrecipitation();
-            double diurnalFinal = EarthPlatformBridge.diurnalDeltaC(epBase, dayTime, wetCs);
             double diurnalWet = EarthPlatformBridge.diurnalDeltaC(epBase, dayTime, true);
             double diurnalDry = EarthPlatformBridge.diurnalDeltaC(epBase, dayTime, false);
-            if (!Double.isFinite(diurnalFinal) || !Double.isFinite(diurnalWet) || !Double.isFinite(diurnalDry)) {
+            // The flag Cold Sweat's Earth Platform hook will actually use for this sample:
+            // the central reference flag when the scoped context is active, otherwise the
+            // sample's own biome flag.
+            boolean appliedWet = referenceWet != null ? referenceWet : wetCs;
+            double diurnalApplied = EarthPlatformBridge.diurnalDeltaC(epBase, dayTime, appliedWet);
+            if (!Double.isFinite(diurnalApplied) || !Double.isFinite(diurnalWet) || !Double.isFinite(diurnalDry)) {
                 stats.nanSamples++;
                 continue;
             }
@@ -692,17 +710,24 @@ public final class ClimateDiagnostics {
             if (wetCs != wetAw) {
                 stats.precipitationMismatch++;
             }
+            if (appliedWet) {
+                stats.appliedWetSamples++;
+            } else {
+                stats.appliedDrySamples++;
+            }
             sumBase += epBase;
             sumWet += diurnalWet;
             sumDry += diurnalDry;
+            sumApplied += diurnalApplied;
             // The value Cold Sweat actually feeds into its average for this point:
-            // Earth Platform base plus the diurnal swing of that point's own biome.
-            sumFinal += epBase + diurnalFinal;
+            // Earth Platform base plus the applied diurnal swing.
+            sumFinal += epBase + diurnalApplied;
         }
         if (stats.samples > 0) {
             stats.averageBase = sumBase / stats.samples;
             stats.averageWetDiurnal = sumWet / stats.samples;
             stats.averageDryDiurnal = sumDry / stats.samples;
+            stats.averageAppliedDiurnal = sumApplied / stats.samples;
             stats.averageFinal = sumFinal / stats.samples;
         }
         stats.wetCoords = wetCoords.isEmpty() ? "none" : String.join(", ", wetCoords);
@@ -746,7 +771,7 @@ public final class ClimateDiagnostics {
 
         // Search around the projected player position; when the player is not in a Sable
         // sublevel this is identical to the player's own position.
-        Vec3 searchCenter = projectOutOfSubLevel(level, new Vec3(player.getX(), player.getY(), player.getZ()));
+        Vec3 searchCenter = SableProjection.projectOutOfSubLevel(level, new Vec3(player.getX(), player.getY(), player.getZ()));
         BlockPos centerBlock = BlockPos.containing(searchCenter);
         int centerChunkX = centerBlock.getX() >> 4;
         int centerChunkZ = centerBlock.getZ() >> 4;
@@ -771,7 +796,7 @@ public final class ClimateDiagnostics {
                         continue;
                     }
                     BlockPos pos = entry.getKey();
-                    Vec3 projected = projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
+                    Vec3 projected = SableProjection.projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
                     double distanceSq = projected.distanceToSqr(px, py, pz);
                     if (distanceSq < bestDistanceSq) {
                         bestDistanceSq = distanceSq;
@@ -803,7 +828,7 @@ public final class ClimateDiagnostics {
                             continue;
                         }
                         BlockPos pos = entry.getKey();
-                        Vec3 projected = projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
+                        Vec3 projected = SableProjection.projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
                         double distanceSq = projected.distanceToSqr(px, py, pz);
                         if (distanceSq < bestDistanceSq) {
                             bestDistanceSq = distanceSq;
@@ -847,7 +872,7 @@ public final class ClimateDiagnostics {
             }
             try {
                 BlockPos plotCenter = (BlockPos) sableGetPlotCenterBlockMethod.invoke(plot);
-                Vec3 projectedCenter = projectOutOfSubLevel(level, Vec3.atCenterOf(plotCenter));
+                Vec3 projectedCenter = SableProjection.projectOutOfSubLevel(level, Vec3.atCenterOf(plotCenter));
                 if (projectedCenter.distanceTo(searchCenter) > maxDistance + plotReach) {
                     continue;
                 }
@@ -881,7 +906,7 @@ public final class ClimateDiagnostics {
                         continue;
                     }
                     BlockPos pos = entry.getKey();
-                    Vec3 projected = projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
+                    Vec3 projected = SableProjection.projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
                     double distanceSq = projected.distanceToSqr(px, py, pz);
                     if (distanceSq < bestDistanceSq) {
                         bestDistanceSq = distanceSq;
