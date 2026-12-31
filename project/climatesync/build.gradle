@@ -120,7 +120,7 @@ dependencies {
     // runtime dependency of this project. The jars are the installed files in the
     // game instance's mods/ directory and are never modified or copied.
     compileOnly files(
-            "../../mods/EarthPlatform-combined-99.jar",
+            "../../mods/earthplatform-0.1.0-beta.99.jar",
             "../../mods/create_atmospherics-2.1.1.jar",
             "../../mods/ColdSweat-2.4.5.jar",
             "../../mods/coldsweat_altitude-0.8.2.jar",
