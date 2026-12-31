@@ -5,7 +5,9 @@
   "mixins": [
     "WindsSimSimulationMixin",
     "BiomeTempModifierMixin",
-    "EarthTemperatureMixin"
+    "EarthTemperatureMixin",
+    "ClimateTempModifierMixin",
+    "WindsSimSimulationSampleWindMixin"
   ],
   "injectors": {
     "defaultRequire": 1
