@@ -1,6 +1,7 @@
 package com.climatesync.compat;
 
 import com.enzonic.aeronauticswinds.weather.BiomeWeather;
+import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
@@ -11,6 +12,18 @@ import net.minecraft.world.level.Level;
  * applied exclusively when Create: Atmospherics is present.
  */
 public final class ClimateSyncHooks {
+    // --- Mixin interception counters (diagnostics only, never affect the temperature) ---
+    // A counter above zero proves that the mixin was applied AND that the wrapped instruction
+    // actually matched at runtime (require = 0 alone would not prove it).
+    private static final AtomicLong AIR_C_SERVER_REPLACED = new AtomicLong();
+    private static final AtomicLong AIR_C_SERVER_ORIGINAL = new AtomicLong();
+    private static final AtomicLong AIR_C_CLIENT_ORIGINAL = new AtomicLong();
+    private static final AtomicLong ALT_SERVER_REPLACED = new AtomicLong();
+    private static final AtomicLong ALT_SERVER_ORIGINAL = new AtomicLong();
+    private static final AtomicLong ALT_CLIENT_ORIGINAL = new AtomicLong();
+    private static volatile boolean lastWithSeasonSeen;
+    private static volatile boolean lastWithSeason;
+
     private ClimateSyncHooks() {
     }
 
@@ -62,5 +75,83 @@ public final class ClimateSyncHooks {
         }
 
         return celsius + diurnalC + seasonC;
+    }
+
+    // --- Mixin interception counters (diagnostics only) ---
+
+    /**
+     * Records that the {@code BiomeClimate.airC} wrap ran for a cubic level.
+     *
+     * @param replaced {@code true} when the Earth Platform replacement was returned,
+     *                 {@code false} when the original Create: Atmospherics value was kept
+     */
+    public static void noteAirC(Level level, boolean withSeason, boolean replaced) {
+        if (level == null || !isCubic(level)) {
+            return;
+        }
+        lastWithSeason = withSeason;
+        lastWithSeasonSeen = true;
+        if (level.isClientSide) {
+            // The Earth Platform generator is server-side only, so the client always keeps the
+            // original value here; counting it proves the mixin also applied on the client.
+            AIR_C_CLIENT_ORIGINAL.incrementAndGet();
+        } else if (replaced) {
+            AIR_C_SERVER_REPLACED.incrementAndGet();
+        } else {
+            AIR_C_SERVER_ORIGINAL.incrementAndGet();
+        }
+    }
+
+    /**
+     * Records that the {@code SeaLevel.altitude} wrap ran for a cubic level.
+     *
+     * @param replaced {@code true} when the altitude was pinned to 64 (Earth Platform climate),
+     *                 {@code false} when the original altitude was kept
+     */
+    public static void noteAltitude(Level level, boolean replaced) {
+        if (level == null || !isCubic(level)) {
+            return;
+        }
+        if (level.isClientSide) {
+            ALT_CLIENT_ORIGINAL.incrementAndGet();
+        } else if (replaced) {
+            ALT_SERVER_REPLACED.incrementAndGet();
+        } else {
+            ALT_SERVER_ORIGINAL.incrementAndGet();
+        }
+    }
+
+    public static long airCServerReplaced() {
+        return AIR_C_SERVER_REPLACED.get();
+    }
+
+    public static long airCServerOriginal() {
+        return AIR_C_SERVER_ORIGINAL.get();
+    }
+
+    public static long airCClientOriginal() {
+        return AIR_C_CLIENT_ORIGINAL.get();
+    }
+
+    public static long altitudeServerReplaced() {
+        return ALT_SERVER_REPLACED.get();
+    }
+
+    public static long altitudeServerOriginal() {
+        return ALT_SERVER_ORIGINAL.get();
+    }
+
+    public static long altitudeClientOriginal() {
+        return ALT_CLIENT_ORIGINAL.get();
+    }
+
+    /** @return whether the {@code airC} wrap has observed any cubic call yet */
+    public static boolean lastWithSeasonSeen() {
+        return lastWithSeasonSeen;
+    }
+
+    /** @return the {@code withSeason} flag of the most recent cubic {@code airC} call */
+    public static boolean lastWithSeason() {
+        return lastWithSeason;
     }
 }

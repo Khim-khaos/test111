@@ -49,7 +49,9 @@ public abstract class WindsSimSimulationMixin {
             allow = 1
     )
     private double climatesync$altitude(Level level, double y, Operation<Double> original) {
-        if (ClimateSyncHooks.shouldUseEarthClimate(level)) {
+        boolean useEarth = ClimateSyncHooks.shouldUseEarthClimate(level);
+        ClimateSyncHooks.noteAltitude(level, useEarth);
+        if (useEarth) {
             return 64.0;
         }
         return original.call(level, y);
@@ -78,11 +80,12 @@ public abstract class WindsSimSimulationMixin {
             @Local(argsOnly = true, ordinal = 2) double z,
             @Local(argsOnly = true, ordinal = 0) boolean withSeason
     ) {
-        if (ClimateSyncHooks.shouldUseEarthClimate(level)) {
-            double replacement = ClimateSyncHooks.airC(level, x, y, z, withSeason);
-            if (!Double.isNaN(replacement)) {
-                return replacement;
-            }
+        boolean useEarth = ClimateSyncHooks.shouldUseEarthClimate(level);
+        double replacement = useEarth ? ClimateSyncHooks.airC(level, x, y, z, withSeason) : Double.NaN;
+        boolean replaced = useEarth && !Double.isNaN(replacement);
+        ClimateSyncHooks.noteAirC(level, withSeason, replaced);
+        if (replaced) {
+            return replacement;
         }
         return original.call(climate, season, day);
     }
