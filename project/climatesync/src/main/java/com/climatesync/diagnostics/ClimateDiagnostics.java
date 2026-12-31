@@ -8,9 +8,9 @@ import com.climatesync.compat.ClimateSyncHooks;
 import com.climatesync.compat.CompatState;
 import com.climatesync.compat.EarthPlatformBridge;
 import com.enzonic.aeronauticswinds.WindsSim;
-import com.enzonic.aeronauticswinds.blockentity.ThermometerBlockEntity;
 import com.enzonic.aeronauticswinds.weather.BiomeWeather;
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -178,10 +179,17 @@ public final class ClimateDiagnostics {
         ClimateSync.LOGGER.info(message);
     }
 
-    /** Create: Atmospherics thermometer measurement, guarded so diagnostics never break a server tick. */
+    /**
+     * Create: Atmospherics thermometer measurement, guarded so diagnostics never break a server
+     * tick. Called through reflection because {@code ThermometerBlockEntity} extends a Create
+     * class ({@code SmartBlockEntity}), which is not on the compile-only classpath.
+     */
     private static double safeMeasure(ServerLevel level, BlockPos pos) {
         try {
-            return ThermometerBlockEntity.measure(level, pos);
+            Class<?> type = Class.forName("com.enzonic.aeronauticswinds.blockentity.ThermometerBlockEntity");
+            Method measure = type.getMethod("measure", Level.class, BlockPos.class);
+            Object result = measure.invoke(null, level, pos);
+            return result instanceof Double value ? value : Double.NaN;
         } catch (Throwable ignored) {
             return Double.NaN;
         }
