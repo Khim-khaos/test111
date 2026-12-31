@@ -9,22 +9,38 @@ import com.climatesync.compat.CompatState;
 import com.climatesync.compat.EarthPlatformBridge;
 import com.enzonic.aeronauticswinds.WindsSim;
 import com.enzonic.aeronauticswinds.weather.BiomeWeather;
+import com.momosoftworks.coldsweat.api.temperature.modifier.BiomeTempModifier;
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
+import com.momosoftworks.coldsweat.config.ConfigSettings;
+import com.momosoftworks.coldsweat.data.codec.configuration.BiomeTempData;
+import com.momosoftworks.coldsweat.util.world.WorldHelper;
+import io.earthplatform.minecraft.cubic.Cube;
+import io.earthplatform.minecraft.cubic.CubeWorld;
+import io.earthplatform.minecraft.cubic.CubicLevel;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -47,6 +63,21 @@ public final class ClimateDiagnostics {
     private static volatile boolean thermometerClassResolved;
     private static volatile Method thermometerMeasure;
     private static volatile Method privateTemperatureCMethod;
+
+    // Cached Sable reflection handles: the diagnostics walk up to 49 biome sample points and
+    // every block entity candidate, so resolving Class/Field/Method on each call would dominate.
+    private static volatile Object sableHelper;
+    private static volatile boolean sableHelperResolved;
+    private static volatile Method sableProjectMethod;
+    private static volatile Method sableGetContainingEntityMethod;
+    private static volatile Method sableGetContainerMethod;
+    private static volatile Method sableGetAllSubLevelsMethod;
+    private static volatile Method sableGetPlotMethod;
+    private static volatile Method sableGetPlotChunkMinMethod;
+    private static volatile Method sableGetPlotChunkMaxMethod;
+    private static volatile Method sableGetPlotCenterBlockMethod;
+    private static volatile Method sableGetPlotLoadedChunksMethod;
+    private static volatile Method sableGetChunkMethod;
 
     private ClimateDiagnostics() {
     }
@@ -105,8 +136,10 @@ public final class ClimateDiagnostics {
         double atmosphericsAtPlayerDisplayed = roundToTenth(playerSample.finalC);
 
         // --- Create: Atmospherics at the real thermometer block (bounded search around the player) ---
-        BlockPos thermometerBlock = findNearestThermometer(level, player);
+        ThermometerSearch thermometerSearch = findNearestThermometer(level, player);
+        BlockPos thermometerBlock = thermometerSearch.pos;
         boolean thermometerFound = thermometerBlock != null;
+        boolean thermometerClassFound = thermometerClass() != null;
         Vec3 thermometerProjected = thermometerFound
                 ? projectOutOfSubLevel(level, Vec3.atCenterOf(thermometerBlock))
                 : null;
@@ -133,6 +166,28 @@ public final class ClimateDiagnostics {
         double dummyWorld = CompatState.hasColdSweat()
                 ? ColdSweatBridge.worldTemperatureC(level, playerBlock)
                 : Double.NaN;
+
+        // --- Sable: is the player inside a sublevel and does projection change coordinates? ---
+        Vec3 playerBlockCenter = Vec3.atCenterOf(playerBlock);
+        double sableProjectionDelta = playerProjected.distanceTo(playerBlockCenter);
+        boolean sableProjectionChanged = sableProjectionDelta > 1.0e-6;
+        boolean sablePlayerInSubLevel = sablePlayerInSubLevel(player);
+        int sableSubLevelCount = sableSubLevels(level).size();
+
+        // --- Central point biome: BiomeWeather.biomeAt vs level.getBiome / BiomeManager ---
+        // BiomeWeather.biomeAt only falls back to getUncachedNoiseBiome (no BiomeManager zoom)
+        // when ServerChunkCache.getChunkNow returns null, so the chunk state is logged too.
+        Holder<Biome> centerBiomeAw = BiomeWeather.biomeAt(level, playerBlock);
+        Holder<Biome> centerBiomeLevel = level.getBiome(playerBlock);
+        Holder<Biome> centerBiomeManager = level.getBiomeManager().getBiome(playerBlock);
+        boolean centerChunkLoaded = level.getChunkSource().getChunkNow(playerBlock.getX() >> 4, playerBlock.getZ() >> 4) != null;
+        Holder<Biome> centerBiomeUncached = safeUncachedNoiseBiome(level, playerBlock);
+        BlockPos thermometerWorldBlock = thermometerFound ? BlockPos.containing(thermometerProjected) : null;
+
+        // --- Cold Sweat BiomeTempModifier: reproduce its grid (49 points for a player) aggregated ---
+        ColdSweatBiomeStats csBiomeStats = hasColdSweatWorld
+                ? sampleColdSweatBiome(level, player, dayTime, worldModifiers)
+                : new ColdSweatBiomeStats();
 
         // --- Deltas (all in Celsius) ---
         double deltaPlayer = playerSample.finalC - coldSweatFinal;
@@ -211,7 +266,47 @@ public final class ClimateDiagnostics {
                 ClimateSyncHooks.airCServerReplaced(), ClimateSyncHooks.airCServerOriginal(), ClimateSyncHooks.airCClientOriginal(),
                 ClimateSyncHooks.altitudeServerReplaced(), ClimateSyncHooks.altitudeServerOriginal(), ClimateSyncHooks.altitudeClientOriginal()
         );
-        ClimateSync.LOGGER.info(message);
+
+        // Appended as a separate format call so the existing field order above stays untouched.
+        String extra = String.format(
+                Locale.ROOT,
+                " biomeCenterAw=%s biomeCenterLevel=%s biomeCenterManager=%s biomeCenterUncached=%s "
+                        + "precipitationCenterAw=%s precipitationCenterLevel=%s precipitationCenterManager=%s "
+                        + "precipitationCenterUncached=%s centerChunkLoaded=%s "
+                        + "coldSweatBiomeGridPoints=%d coldSweatBiomeSamples=%d coldSweatBiomeWetSamples=%d "
+                        + "coldSweatBiomeDrySamples=%d coldSweatBiomeAverageBase=%s "
+                        + "coldSweatBiomeAverageWetDiurnal=%s coldSweatBiomeAverageDryDiurnal=%s "
+                        + "coldSweatBiomeAverageFinal=%s coldSweatBiomeSamplesByAwWet=%d "
+                        + "coldSweatBiomePrecipMismatch=%d coldSweatBiomeNanSamples=%d coldSweatBiomeWetCoords=[%s] "
+                        + "sablePlayerInSubLevel=%s sablePlayerBlockCenter=%s sablePlayerBlockCenterProjected=%s "
+                        + "sableProjectionChanged=%s sableProjectionDelta=%s sableSubLevels=%d "
+                        + "earthPlatformBaseOriginal=%s earthPlatformBaseProjected=%s "
+                        + "thermometerClassFound=%s thermometerReason=%s thermometerSearchLoadedChunks=%d "
+                        + "thermometerSearchBlockEntities=%d thermometerSearchCubeWorldCubes=%d "
+                        + "thermometerSearchCubeWorldBlockEntities=%d thermometerSearchSubLevels=%d "
+                        + "thermometerSearchSubLevelBlockEntities=%d "
+                        + "thermometerBiomeAw=%s thermometerBiomeLevel=%s thermometerPrecipitationAw=%s "
+                        + "thermometerPrecipitationLevel=%s",
+                biomeId(centerBiomeAw), biomeId(centerBiomeLevel), biomeId(centerBiomeManager), biomeId(centerBiomeUncached),
+                precip(centerBiomeAw), precip(centerBiomeLevel), precip(centerBiomeManager),
+                precip(centerBiomeUncached), centerChunkLoaded,
+                csBiomeStats.gridPoints, csBiomeStats.samples, csBiomeStats.wetSamples,
+                csBiomeStats.drySamples, c(csBiomeStats.averageBase),
+                c(csBiomeStats.averageWetDiurnal), c(csBiomeStats.averageDryDiurnal),
+                c(csBiomeStats.averageFinal), csBiomeStats.awWetSamples,
+                csBiomeStats.precipitationMismatch, csBiomeStats.nanSamples, csBiomeStats.wetCoords,
+                sablePlayerInSubLevel, pos(playerBlockCenter), pos(playerProjected),
+                sableProjectionChanged, String.format(Locale.ROOT, "%.4f", sableProjectionDelta), sableSubLevelCount,
+                c(earthBase), c(playerSample.epBase),
+                thermometerClassFound, thermometerSearch.reason, thermometerSearch.loadedChunks,
+                thermometerSearch.blockEntities, thermometerSearch.cubeWorldCubes,
+                thermometerSearch.cubeWorldBlockEntities, thermometerSearch.subLevels,
+                thermometerSearch.subLevelBlockEntities,
+                thermometerWorldBlock != null ? biomeId(BiomeWeather.biomeAt(level, thermometerWorldBlock)) : "n/a",
+                thermometerWorldBlock != null ? biomeId(level.getBiome(thermometerWorldBlock)) : "n/a",
+                thermometerWorldBlock != null ? precip(BiomeWeather.biomeAt(level, thermometerWorldBlock)) : "n/a",
+                thermometerWorldBlock != null ? precip(level.getBiome(thermometerWorldBlock)) : "n/a");
+        ClimateSync.LOGGER.info(message + extra);
     }
 
     // --- Create: Atmospherics chain at one point -------------------------------------------------
@@ -386,11 +481,50 @@ public final class ClimateDiagnostics {
         }
     }
 
-    private static Vec3 projectOutOfSubLevel(Level level, Vec3 pos) {
+    /**
+     * Resolves every Sable handle once. Sable is an optional dependency, so a failure here must
+     * never break the diagnostics: all callers treat a {@code null} handle as "not available".
+     */
+    private static void sableResolve() {
+        if (sableHelperResolved) {
+            return;
+        }
         try {
             Class<?> sable = Class.forName("dev.ryanhcode.sable.Sable");
             Object helper = sable.getField("HELPER").get(null);
-            Method method = helper.getClass().getMethod("projectOutOfSubLevel", Level.class, Vec3.class);
+            sableHelper = helper;
+            sableProjectMethod = helper.getClass().getMethod("projectOutOfSubLevel", Level.class, Vec3.class);
+            sableGetContainingEntityMethod = helper.getClass().getMethod("getContaining", Entity.class);
+
+            Class<?> containerClass = Class.forName("dev.ryanhcode.sable.api.sublevel.SubLevelContainer");
+            sableGetContainerMethod = containerClass.getMethod("getContainer", Level.class);
+            sableGetAllSubLevelsMethod = containerClass.getMethod("getAllSubLevels");
+
+            Class<?> subLevelClass = Class.forName("dev.ryanhcode.sable.sublevel.SubLevel");
+            sableGetPlotMethod = subLevelClass.getMethod("getPlot");
+
+            Class<?> plotClass = Class.forName("dev.ryanhcode.sable.sublevel.plot.LevelPlot");
+            sableGetPlotChunkMinMethod = plotClass.getMethod("getChunkMin");
+            sableGetPlotChunkMaxMethod = plotClass.getMethod("getChunkMax");
+            sableGetPlotCenterBlockMethod = plotClass.getMethod("getCenterBlock");
+            sableGetPlotLoadedChunksMethod = plotClass.getMethod("getLoadedChunks");
+
+            Class<?> holderClass = Class.forName("dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder");
+            sableGetChunkMethod = holderClass.getMethod("getChunk");
+        } catch (Throwable ignored) {
+            sableHelper = null;
+        }
+        sableHelperResolved = true;
+    }
+
+    private static Vec3 projectOutOfSubLevel(Level level, Vec3 pos) {
+        sableResolve();
+        Method method = sableProjectMethod;
+        Object helper = sableHelper;
+        if (method == null || helper == null) {
+            return pos;
+        }
+        try {
             Object result = method.invoke(helper, level, pos);
             if (result instanceof Vec3 projected) {
                 return projected;
@@ -400,36 +534,245 @@ public final class ClimateDiagnostics {
         return pos;
     }
 
-    private static BlockPos findNearestThermometer(ServerLevel level, ServerPlayer player) {
-        Class<?> type = thermometerClass();
-        if (type == null) {
+    private static final class ThermometerSearch {
+        BlockPos pos;
+        String reason = "not_found";
+        int loadedChunks;
+        int blockEntities;
+        int cubeWorldCubes;
+        int cubeWorldBlockEntities;
+        int subLevels;
+        int subLevelBlockEntities;
+    }
+
+    private static final class ColdSweatBiomeStats {
+        int gridPoints;
+        int samples;
+        int wetSamples;
+        int drySamples;
+        int awWetSamples;
+        int precipitationMismatch;
+        int nanSamples;
+        double averageBase = Double.NaN;
+        double averageWetDiurnal = Double.NaN;
+        double averageDryDiurnal = Double.NaN;
+        double averageFinal = Double.NaN;
+        String wetCoords = "none";
+    }
+
+    private static boolean sablePlayerInSubLevel(ServerPlayer player) {
+        sableResolve();
+        Method method = sableGetContainingEntityMethod;
+        Object helper = sableHelper;
+        if (method == null || helper == null) {
+            return false;
+        }
+        try {
+            return method.invoke(helper, player) != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** @return the loaded Sable sublevels of this level, or an empty list when Sable is absent */
+    private static Collection<?> sableSubLevels(Level level) {
+        sableResolve();
+        Method containerMethod = sableGetContainerMethod;
+        Method allMethod = sableGetAllSubLevelsMethod;
+        if (containerMethod == null || allMethod == null) {
+            return List.of();
+        }
+        try {
+            Object container = containerMethod.invoke(null, level);
+            if (container == null) {
+                return List.of();
+            }
+            Object all = allMethod.invoke(container);
+            if (all instanceof Collection<?> subLevels) {
+                return subLevels;
+            }
+        } catch (Throwable ignored) {
+        }
+        return List.of();
+    }
+
+    /**
+     * Replays {@code BiomeTempModifier}'s point selection for a player ({@code Samples = 49},
+     * a 7x7 grid with step 10 around the player, same Y) without changing Cold Sweat behaviour,
+     * and aggregates the result instead of logging 49 lines.
+     * <p>
+     * Each point uses the biome source Cold Sweat uses ({@code BiomeManager.getBiome}), the
+     * Earth Platform base at that point and {@code EarthTemperature.coldSweatDiurnal}'s wet/dry
+     * amplitude. The precipitation flag from {@code BiomeWeather.biomeAt} (Create: Atmospherics)
+     * is recorded separately for comparison.
+     */
+    private static ColdSweatBiomeStats sampleColdSweatBiome(
+            ServerLevel level, ServerPlayer player, long dayTime, List<TempModifier> worldModifiers) {
+        ColdSweatBiomeStats stats = new ColdSweatBiomeStats();
+        if (!CompatState.hasColdSweat()) {
+            return stats;
+        }
+        int samples = 49;
+        for (TempModifier modifier : worldModifiers) {
+            if (modifier instanceof BiomeTempModifier biomeModifier) {
+                CompoundTag nbt = biomeModifier.getNBT();
+                if (nbt != null && nbt.contains("Samples")) {
+                    int value = nbt.getInt("Samples");
+                    if (value > 0) {
+                        samples = value;
+                    }
+                }
+                break;
+            }
+        }
+        BlockPos center;
+        List<BlockPos> points;
+        try {
+            center = WorldHelper.sublevelToWorld(level, player.blockPosition());
+            points = level.dimensionType().hasCeiling()
+                    ? WorldHelper.getPositionCube(center, (int) Math.sqrt(samples), 10)
+                    : WorldHelper.getPositionGrid(center, samples, 10);
+        } catch (Throwable ignored) {
+            return stats;
+        }
+        if (points == null) {
+            return stats;
+        }
+        stats.gridPoints = points.size();
+        Map<Holder<Biome>, BiomeTempData> biomeTemps;
+        try {
+            biomeTemps = ConfigSettings.BIOME_TEMPS.get(level.registryAccess());
+        } catch (Throwable ignored) {
+            biomeTemps = Map.of();
+        }
+        if (biomeTemps == null) {
+            biomeTemps = Map.of();
+        }
+        double sumBase = 0.0;
+        double sumWet = 0.0;
+        double sumDry = 0.0;
+        double sumFinal = 0.0;
+        List<String> wetCoords = new ArrayList<>();
+        for (BlockPos samplePos : points) {
+            Holder<Biome> biomeCs = level.getBiomeManager().getBiome(samplePos);
+            if (biomeCs.is(Tags.Biomes.IS_UNDERGROUND) || biomeCs.unwrapKey().isEmpty()) {
+                continue;
+            }
+            BiomeTempData data = biomeTemps.get(biomeCs);
+            if (data != null && data.isDisabled()) {
+                continue;
+            }
+            Holder<Biome> biomeAw = BiomeWeather.biomeAt(level, samplePos);
+            double epBase = EarthPlatformBridge.celsius(level, samplePos.getX(), samplePos.getY(), samplePos.getZ());
+            if (!Double.isFinite(epBase)) {
+                stats.nanSamples++;
+                continue;
+            }
+            boolean wetCs = biomeCs.value().hasPrecipitation();
+            boolean wetAw = biomeAw.value().hasPrecipitation();
+            double diurnalFinal = EarthPlatformBridge.diurnalDeltaC(epBase, dayTime, wetCs);
+            double diurnalWet = EarthPlatformBridge.diurnalDeltaC(epBase, dayTime, true);
+            double diurnalDry = EarthPlatformBridge.diurnalDeltaC(epBase, dayTime, false);
+            if (!Double.isFinite(diurnalFinal) || !Double.isFinite(diurnalWet) || !Double.isFinite(diurnalDry)) {
+                stats.nanSamples++;
+                continue;
+            }
+            stats.samples++;
+            if (wetCs) {
+                stats.wetSamples++;
+                if (wetCoords.size() < 8) {
+                    wetCoords.add(pos(samplePos) + ":" + biomeId(biomeCs));
+                }
+            } else {
+                stats.drySamples++;
+            }
+            if (wetAw) {
+                stats.awWetSamples++;
+            }
+            if (wetCs != wetAw) {
+                stats.precipitationMismatch++;
+            }
+            sumBase += epBase;
+            sumWet += diurnalWet;
+            sumDry += diurnalDry;
+            // The value Cold Sweat actually feeds into its average for this point:
+            // Earth Platform base plus the diurnal swing of that point's own biome.
+            sumFinal += epBase + diurnalFinal;
+        }
+        if (stats.samples > 0) {
+            stats.averageBase = sumBase / stats.samples;
+            stats.averageWetDiurnal = sumWet / stats.samples;
+            stats.averageDryDiurnal = sumDry / stats.samples;
+            stats.averageFinal = sumFinal / stats.samples;
+        }
+        stats.wetCoords = wetCoords.isEmpty() ? "none" : String.join(", ", wetCoords);
+        return stats;
+    }
+
+    /**
+     * The biome Create: Atmospherics falls back to when {@code ServerChunkCache.getChunkNow}
+     * returns null: the generator's noise biome, without the {@code BiomeManager} zoom. Kept
+     * separate from {@code BiomeWeather.biomeAt} so the log can show whether the two paths agree.
+     */
+    private static Holder<Biome> safeUncachedNoiseBiome(Level level, BlockPos pos) {
+        try {
+            return level.getUncachedNoiseBiome(
+                    QuartPos.fromBlock(pos.getX()),
+                    QuartPos.fromBlock(pos.getY()),
+                    QuartPos.fromBlock(pos.getZ()));
+        } catch (Throwable ignored) {
             return null;
         }
-        BlockPos playerBlock = player.blockPosition();
-        int playerChunkX = playerBlock.getX() >> 4;
-        int playerChunkZ = playerBlock.getZ() >> 4;
-        double px = player.getX();
-        double py = player.getY();
-        double pz = player.getZ();
+    }
+
+    private static String biomeId(Holder<Biome> biome) {
+        if (biome == null) {
+            return "n/a";
+        }
+        return biome.unwrapKey().map(key -> key.location().toString()).orElse("unregistered");
+    }
+
+    private static String precip(Holder<Biome> biome) {
+        return biome == null ? "n/a" : String.valueOf(biome.value().hasPrecipitation());
+    }
+
+    private static ThermometerSearch findNearestThermometer(ServerLevel level, ServerPlayer player) {
+        ThermometerSearch result = new ThermometerSearch();
+        Class<?> type = thermometerClass();
+        if (type == null) {
+            result.reason = "class_not_found";
+            return result;
+        }
+
+        // Search around the projected player position; when the player is not in a Sable
+        // sublevel this is identical to the player's own position.
+        Vec3 searchCenter = projectOutOfSubLevel(level, new Vec3(player.getX(), player.getY(), player.getZ()));
+        BlockPos centerBlock = BlockPos.containing(searchCenter);
+        int centerChunkX = centerBlock.getX() >> 4;
+        int centerChunkZ = centerBlock.getZ() >> 4;
+        double px = searchCenter.x;
+        double py = searchCenter.y;
+        double pz = searchCenter.z;
 
         BlockPos best = null;
         double bestDistanceSq = Double.MAX_VALUE;
-        for (int cx = playerChunkX - THERMOMETER_RADIUS_CHUNKS; cx <= playerChunkX + THERMOMETER_RADIUS_CHUNKS; cx++) {
-            for (int cz = playerChunkZ - THERMOMETER_RADIUS_CHUNKS; cz <= playerChunkZ + THERMOMETER_RADIUS_CHUNKS; cz++) {
+
+        // Vanilla chunk block entities (kept for non-cubic / vanilla chunk storage).
+        for (int cx = centerChunkX - THERMOMETER_RADIUS_CHUNKS; cx <= centerChunkX + THERMOMETER_RADIUS_CHUNKS; cx++) {
+            for (int cz = centerChunkZ - THERMOMETER_RADIUS_CHUNKS; cz <= centerChunkZ + THERMOMETER_RADIUS_CHUNKS; cz++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) {
                     continue;
                 }
+                result.loadedChunks++;
                 for (Map.Entry<BlockPos, BlockEntity> entry : chunk.getBlockEntities().entrySet()) {
+                    result.blockEntities++;
                     if (!type.isInstance(entry.getValue())) {
                         continue;
                     }
                     BlockPos pos = entry.getKey();
                     Vec3 projected = projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
-                    double dx = projected.x - px;
-                    double dy = projected.y - py;
-                    double dz = projected.z - pz;
-                    double distanceSq = dx * dx + dy * dy + dz * dz;
+                    double distanceSq = projected.distanceToSqr(px, py, pz);
                     if (distanceSq < bestDistanceSq) {
                         bestDistanceSq = distanceSq;
                         best = pos;
@@ -437,7 +780,129 @@ public final class ClimateDiagnostics {
                 }
             }
         }
-        return best;
+
+        // Earth Platform cubic stores block entities in CubeWorld cubes, not in LevelChunk
+        // block entity maps (CubicLevelMixin redirects Level.getBlockEntity/setBlockEntity).
+        // cubesWithBlockEntities() only contains cubes that actually hold block entities, and
+        // cubes outside the chunk radius are skipped before touching their block entity map.
+        try {
+            CubeWorld cubeWorld = CubicLevel.of(level);
+            if (cubeWorld != null) {
+                for (Cube cube : cubeWorld.cubesWithBlockEntities()) {
+                    BlockPos cubeOrigin = cube.origin();
+                    int cubeChunkX = cubeOrigin.getX() >> 4;
+                    int cubeChunkZ = cubeOrigin.getZ() >> 4;
+                    if (Math.abs(cubeChunkX - centerChunkX) > THERMOMETER_RADIUS_CHUNKS
+                            || Math.abs(cubeChunkZ - centerChunkZ) > THERMOMETER_RADIUS_CHUNKS) {
+                        continue;
+                    }
+                    result.cubeWorldCubes++;
+                    for (Map.Entry<BlockPos, BlockEntity> entry : cube.blockEntities().entrySet()) {
+                        result.cubeWorldBlockEntities++;
+                        if (!type.isInstance(entry.getValue())) {
+                            continue;
+                        }
+                        BlockPos pos = entry.getKey();
+                        Vec3 projected = projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
+                        double distanceSq = projected.distanceToSqr(px, py, pz);
+                        if (distanceSq < bestDistanceSq) {
+                            bestDistanceSq = distanceSq;
+                            best = pos;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // Sable sublevels: their block entities live in separate plot chunks. Only sublevels
+        // whose projected plot center is within the search radius (+ plot half diagonal) are
+        // inspected, and only their already loaded chunks are visited.
+        Collection<?> subLevels = sableSubLevels(level);
+        result.subLevels = subLevels.size();
+        double maxDistance = THERMOMETER_RADIUS_CHUNKS * 16.0;
+        for (Object subLevel : subLevels) {
+            if (subLevel == null) {
+                continue;
+            }
+            Object plot;
+            try {
+                plot = sableGetPlotMethod.invoke(subLevel);
+            } catch (Throwable ignored) {
+                continue;
+            }
+            if (plot == null) {
+                continue;
+            }
+            double plotReach = 0.0;
+            try {
+                Object minObj = sableGetPlotChunkMinMethod.invoke(plot);
+                Object maxObj = sableGetPlotChunkMaxMethod.invoke(plot);
+                if (minObj instanceof ChunkPos min && maxObj instanceof ChunkPos max) {
+                    double halfX = ((max.x - min.x + 1) * 16.0) / 2.0;
+                    double halfZ = ((max.z - min.z + 1) * 16.0) / 2.0;
+                    plotReach = Math.sqrt(halfX * halfX + halfZ * halfZ);
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                BlockPos plotCenter = (BlockPos) sableGetPlotCenterBlockMethod.invoke(plot);
+                Vec3 projectedCenter = projectOutOfSubLevel(level, Vec3.atCenterOf(plotCenter));
+                if (projectedCenter.distanceTo(searchCenter) > maxDistance + plotReach) {
+                    continue;
+                }
+            } catch (Throwable ignored) {
+            }
+            Object loaded;
+            try {
+                loaded = sableGetPlotLoadedChunksMethod.invoke(plot);
+            } catch (Throwable ignored) {
+                continue;
+            }
+            if (!(loaded instanceof Collection<?> holders)) {
+                continue;
+            }
+            for (Object holder : holders) {
+                if (holder == null) {
+                    continue;
+                }
+                Object chunkObj;
+                try {
+                    chunkObj = sableGetChunkMethod.invoke(holder);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                if (!(chunkObj instanceof LevelChunk chunk)) {
+                    continue;
+                }
+                for (Map.Entry<BlockPos, BlockEntity> entry : chunk.getBlockEntities().entrySet()) {
+                    result.subLevelBlockEntities++;
+                    if (!type.isInstance(entry.getValue())) {
+                        continue;
+                    }
+                    BlockPos pos = entry.getKey();
+                    Vec3 projected = projectOutOfSubLevel(level, Vec3.atCenterOf(pos));
+                    double distanceSq = projected.distanceToSqr(px, py, pz);
+                    if (distanceSq < bestDistanceSq) {
+                        bestDistanceSq = distanceSq;
+                        best = pos;
+                    }
+                }
+            }
+        }
+
+        result.pos = best;
+        if (best != null) {
+            result.reason = "found";
+        } else if (result.loadedChunks == 0 && result.cubeWorldCubes == 0 && result.subLevels == 0) {
+            result.reason = "no_loaded_chunks_or_sublevels";
+        } else if (result.blockEntities == 0 && result.cubeWorldBlockEntities == 0
+                && result.subLevelBlockEntities == 0) {
+            result.reason = "no_block_entities";
+        } else {
+            result.reason = "no_thermometer_in_range";
+        }
+        return result;
     }
 
     // --- Formatting ---------------------------------------------------------------------------
