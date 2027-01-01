@@ -1,5 +1,6 @@
 package com.climatesync;
 
+import com.climatesync.atmosphere.AtmosphereEngine;
 import com.climatesync.compat.CompatState;
 import com.climatesync.compat.coldsweat.ColdSweatModifierRegistration;
 import com.climatesync.diagnostics.ClimateDiagnostics;
@@ -50,6 +51,17 @@ public class ClimateSync {
 
     private static void onModConfigEvent(ModConfigEvent event) {
         if (event.getConfig().getSpec() != ClimateSyncConfig.SPEC) {
+            return;
+        }
+        if (event instanceof ModConfigEvent.Reloading) {
+            // Configuration changed: drop all derived caches (snapshots, regional wind,
+            // private PA forecasts). This is a rare event, so a full clear is appropriate here.
+            try {
+                AtmosphereEngine.clearAll();
+            } catch (Throwable ignored) {
+                // engine not initialized yet
+            }
+            LOGGER.info("[ClimateSync] config reloaded: atmospheric caches cleared");
             return;
         }
         if (!INIT_LOGGED.compareAndSet(false, true)) {

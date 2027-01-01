@@ -30,6 +30,7 @@ public final class ClimateSyncHooks {
     private static final AtomicLong WIND_TO_SERVER_REPLACED = new AtomicLong();
     private static final AtomicLong WIND_TO_SERVER_ORIGINAL = new AtomicLong();
     private static final AtomicLong WIND_TO_CLIENT_ORIGINAL = new AtomicLong();
+    private static final AtomicLong WEATHER_DELTA_SUPPRESSED = new AtomicLong();
     private static volatile boolean lastWithSeasonSeen;
     private static volatile boolean lastWithSeason;
 
@@ -69,21 +70,12 @@ public final class ClimateSyncHooks {
      * @return the replacement temperature in Celsius, or {@code NaN} to keep the original
      */
     public static double airC(Level level, double x, double y, double z, boolean withSeason) {
-        BlockPos pos = BlockPos.containing(x, y, z);
-        double celsius = EarthPlatformBridge.celsius(level, pos.getX(), pos.getY(), pos.getZ());
-        if (!Double.isFinite(celsius)) {
-            return Double.NaN;
-        }
-
-        boolean precipitation = BiomeWeather.biomeAt(level, pos).value().hasPrecipitation();
-        double diurnalC = EarthPlatformBridge.diurnalDeltaC(celsius, level.getDayTime(), precipitation);
-
-        double seasonC = 0.0;
-        if (withSeason && CompatState.hasColdSweatSeasons()) {
-            seasonC = ColdSweatSeasonBridge.seasonOffsetC(level);
-        }
-
-        return celsius + diurnalC + seasonC;
+        // Delegates to the single AtmosphereEngine component method (non-recursive: it does
+        // not request a snapshot, so Create: Atmospherics' own weatherDeltaC call chain cannot
+        // re-enter snapshot computation). The seasonal offset comes from the single season
+        // provider (Serene Seasons calendar + Cold Sweat/ClimateSync curve), not only from Cold
+        // Sweat.
+        return com.climatesync.atmosphere.AtmosphereEngine.airCWithoutWeather(level, x, y, z, withSeason);
     }
 
     // --- Mixin interception counters (diagnostics only) ---
@@ -242,5 +234,16 @@ public final class ClimateSyncHooks {
 
     public static long windToClientOriginal() {
         return WIND_TO_CLIENT_ORIGINAL.get();
+    }
+
+    /** Records that AW's Cold Sweat climate modifier weather-delta term was suppressed in cubic. */
+    public static void noteWeatherDeltaSuppressed(Level level) {
+        if (level != null && isCubic(level)) {
+            WEATHER_DELTA_SUPPRESSED.incrementAndGet();
+        }
+    }
+
+    public static long weatherDeltaSuppressed() {
+        return WEATHER_DELTA_SUPPRESSED.get();
     }
 }

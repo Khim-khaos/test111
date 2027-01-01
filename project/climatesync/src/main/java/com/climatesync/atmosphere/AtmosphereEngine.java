@@ -7,7 +7,9 @@ import com.climatesync.compat.CompatState;
 import com.climatesync.compat.EarthPlatformBridge;
 import com.climatesync.compat.ProjectAtmosphereBridge;
 import com.climatesync.compat.SeasonBridge;
+import com.climatesync.compat.SimpleCloudsBridge;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,25 +19,55 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Server-side authoritative atmosphere engine for {@code earthplatform:cubic}.
  * <p>
- * One snapshot per weather cell (region cell in X/Z, vertical layer in Y) and TTL; the cache
- * never holds references to levels, chunks or entities. All computations run on the server
- * thread; the client receives compact snapshots via {@code AtmosphereSync}.
+ * <b>Single owner of atmospheric temperature and base wind.</b> Every consumer (Cold Sweat,
+ * Create: Atmospherics, Twistermill, diagnostics) reads the same cached
+ * {@link AtmosphereSnapshot}; no consumer recomputes Earth Platform temperatures or base wind.
  * <p>
- * Data flow: Earth Platform geography + CHELSA base (already contains EP's altitude lapse),
- * Earth Platform diurnal swing, Serene Seasons seasonal offset, Create: Atmospherics dynamic
- * weather delta, Project Atmosphere forecast generators for pressure/humidity/base wind
- * (private region, no PA global state) and a ClimateSync fallback estimator for cloud cover,
- * precipitation and storm intensity (PA's live simulation is Overworld-only).
+ * One snapshot per weather cell (X/Z cell, vertical layer in Y) and TTL; the cache never holds
+ * references to levels, chunks or entities. All computations run on the server thread; the
+ * client receives compact snapshots via {@code AtmosphereSync}.
+ * <p>
+ * Ownership of each component in cubic:
+ * <ul>
+ *   <li><b>Geography and climate base:</b> Earth Platform (CHELSA / analytic fallback, already
+ *       includes EP's altitude lapse rate). {@code extraLapseRateCPerBlock} is optional and 0 by
+ *       default so EP's altitude term is never duplicated.</li>
+ *   <li><b>Diurnal swing:</b> ClimateSync, using Earth Platform's own
+ *       {@code EarthTemperature.coldSweatDiurnal} formula.</li>
+ *   <li><b>Seasonal offset:</b> the single {@link SeasonBridge} (Serene Seasons calendar +
+ *       Cold Sweat ranges or ClimateSync's own configurable curve), applied once.</li>
+ *   <li><b>Dynamic weather delta:</b> Create: Atmospherics ({@code weatherDeltaC} without
+ *       season), applied once here and not again in AW's Cold Sweat modifier (a narrow mixin
+ *       zeroes only that term there).</li>
+ *   <li><b>Pressure/humidity/base wind:</b> Project Atmosphere forecast curves built from
+ *       {@link GeoClimateSample} at the single reference height {@link #PA_REFERENCE_Y} (a
+ *       private region, never PA global state; this is a forecast, not a live simulation) or the
+ *       ClimateSync fallback (Earth Platform geography + Create: Atmospherics native wind).</li>
+ *   <li><b>Height profile, terrain/relief model:</b> ClimateSync, applied exactly once after
+ *       the base wind.</li>
+ *   <li><b>Cloud cover, precipitation, storm:</b> ClimateSync local estimate from pressure,
+ *       humidity and wind; Simple Clouds / external control ownership is reported, never
+ *       overridden.</li>
+ * </ul>
  */
 public final class AtmosphereEngine {
+    /** Horizontal snapshot cell size in blocks. */
     private static final int CELL_SIZE = 32;
+    /** Reference height at which the Project Atmosphere forecast is generated (no provider altitude factor). */
+    public static final int PA_REFERENCE_Y = 64;
+    /** Earth Platform sea level (blocks), used only for the coastal exposure term. */
+    private static final int SEA_LEVEL_Y = 62;
     private static final int PA_GRID_STEP = 96;
     private static final int PA_GRID_RADIUS = 1;
     private static final float[] PA_SAMPLE_TICKS = {21000.0f, 6000.0f, 9000.0f, 12000.0f, 18000.0f};
+    private static final int MAX_SNAPSHOT_ENTRIES = 8192;
+    private static final int MAX_REGION_WIND_ENTRIES = 1024;
+    private static final int NEIGHBOUR_BLEND_DISTANCE = 48;
 
     private record CellKey(String dimension, int cellX, int cellY, int cellZ) {
     }
@@ -46,12 +78,30 @@ public final class AtmosphereEngine {
     private record WindKey(String dimension, int regionX, int regionZ, int regionSize) {
     }
 
+    /**
+     * Time-smoothed regional wind state. Smoothing uses elapsed game time, not the number of
+     * {@code getSnapshot} calls: {@code alpha = 1 - exp(-dt / tauTicks)} where {@code dt} is the
+     * game time since the previous evaluation. When the forecast target changes the transition
+     * starts at that tick (previous state is kept as the starting point).
+     */
     private static final class SmoothedWind {
-        double x;
-        double z;
-        double gust;
-        long updatedTick;
+        double targetX;
+        double targetZ;
+        double targetGust;
+        double currentX;
+        double currentZ;
+        double currentGust;
+        long lastEvaluationTick;
         boolean initialized;
+    }
+
+    /** Result of a spatial Cold Sweat temperature query; each sample comes from the cached snapshot. */
+    public record SpatialTemperature(
+            double averageC,
+            int validSamples,
+            int requestedSamples,
+            long cacheHits,
+            long computedSnapshots) {
     }
 
     private static final Map<CellKey, CachedSnapshot> SNAPSHOTS = new ConcurrentHashMap<>();
@@ -110,8 +160,8 @@ public final class AtmosphereEngine {
         if (computed == null) {
             return null;
         }
-        if (SNAPSHOTS.size() > 4096) {
-            SNAPSHOTS.clear();
+        if (SNAPSHOTS.size() >= MAX_SNAPSHOT_ENTRIES) {
+            evictSnapshots(now);
         }
         SNAPSHOTS.put(key, new CachedSnapshot(computed, seasonStamp));
         SNAPSHOTS_COMPUTED.incrementAndGet();
@@ -123,6 +173,48 @@ public final class AtmosphereEngine {
         BlockPos pos = BlockPos.containing(x, y, z);
         AtmosphereSnapshot snapshot = getSnapshot(level, pos);
         return snapshot == null ? null : snapshot.wind();
+    }
+
+    /**
+     * Air temperature in Celsius at a block position from the single cached snapshot.
+     *
+     * @return temperature or {@code NaN} when the adapter is inactive/unavailable
+     */
+    public static double airTemperatureC(ServerLevel level, BlockPos pos) {
+        AtmosphereSnapshot snapshot = getSnapshot(level, pos);
+        return snapshot == null ? Double.NaN : snapshot.airTemperatureC();
+    }
+
+    /**
+     * Spatial average of the unified air temperature over Cold Sweat's sample grid. Every point
+     * is read through {@link #getSnapshot} so the cell cache absorbs the 49/16/9 samples (the
+     * samples span only a few cells and no weather model is recomputed per sample).
+     */
+    public static SpatialTemperature averageAirTemperatureC(ServerLevel level, List<BlockPos> positions) {
+        if (level == null || positions == null || positions.isEmpty()) {
+            return new SpatialTemperature(Double.NaN, 0, 0, 0, 0);
+        }
+        long hitsBefore = SNAPSHOT_CACHE_HITS.get();
+        long computedBefore = SNAPSHOTS_COMPUTED.get();
+        double sum = 0.0;
+        int valid = 0;
+        for (BlockPos pos : positions) {
+            if (pos == null) {
+                continue;
+            }
+            AtmosphereSnapshot snapshot = getSnapshot(level, pos);
+            if (snapshot == null || !Double.isFinite(snapshot.airTemperatureC())) {
+                continue;
+            }
+            sum += snapshot.airTemperatureC();
+            valid++;
+        }
+        if (valid == 0) {
+            return new SpatialTemperature(Double.NaN, 0, positions.size(),
+                    SNAPSHOT_CACHE_HITS.get() - hitsBefore, SNAPSHOTS_COMPUTED.get() - computedBefore);
+        }
+        return new SpatialTemperature(sum / valid, valid, positions.size(),
+                SNAPSHOT_CACHE_HITS.get() - hitsBefore, SNAPSHOTS_COMPUTED.get() - computedBefore);
     }
 
     /**
@@ -174,16 +266,51 @@ public final class AtmosphereEngine {
         return EarthPlatformBridge.diurnalDeltaC(celsius, level.getDayTime(), precipitationFlag(level, pos));
     }
 
-    /** Seasonal offset in Celsius from the single Serene Seasons calendar; {@code 0} when unavailable. */
-    public static double seasonalDeltaC(Level level) {
-        if (level == null || !ClimateSyncConfig.sereneSeasonsEnabled() || !CompatState.hasSereneSeasons()) {
+    /**
+     * Diurnal swing with an explicit precipitation flag (used by the Cold Sweat spatial
+     * average, which keeps the canonical central wet/dry reference for every sample).
+     */
+    public static double diurnalDeltaC(Level level, double celsius, boolean wet) {
+        if (level == null || !ClimateSyncConfig.diurnalEnabled() || !Double.isFinite(celsius)) {
+            return 0.0;
+        }
+        return EarthPlatformBridge.diurnalDeltaC(celsius, level.getDayTime(), wet);
+    }
+
+    /**
+     * Non-recursive temperature components used by the Create: Atmospherics
+     * {@code BiomeClimate.airC} replacement: Earth Platform base + diurnal (+ season when
+     * requested). Weather delta, heat field, rain and events are added by AW itself afterwards.
+     */
+    public static double airCWithoutWeather(Level level, double x, double y, double z, boolean withSeason) {
+        BlockPos pos = BlockPos.containing(x, y, z);
+        double celsius = baselineCelsius(level, pos);
+        if (!Double.isFinite(celsius)) {
+            return Double.NaN;
+        }
+        double diurnal = diurnalDeltaC(level, pos, celsius);
+        double season = withSeason ? seasonalDeltaC(level, pos) : 0.0;
+        return celsius + diurnal + season;
+    }
+
+    /** Seasonal offset in Celsius at a position from the single season provider; {@code 0} when unavailable. */
+    public static double seasonalDeltaC(Level level, BlockPos pos) {
+        if (level == null || pos == null || !ClimateSyncConfig.sereneSeasonsEnabled() || !CompatState.hasSereneSeasons()) {
             return 0.0;
         }
         try {
-            return SeasonBridge.seasonalDeltaC(level);
+            return SeasonBridge.seasonalDeltaC(level, pos);
         } catch (Throwable ignored) {
             return 0.0;
         }
+    }
+
+    /** Seasonal offset for a level (shared spawn position); diagnostics/legacy callers. */
+    public static double seasonalDeltaC(Level level) {
+        if (level == null) {
+            return 0.0;
+        }
+        return seasonalDeltaC(level, level.getSharedSpawnPos());
     }
 
     /** Season stamp used for cache invalidation. */
@@ -208,78 +335,125 @@ public final class AtmosphereEngine {
             return null;
         }
         double diurnal = diurnalDeltaC(level, pos, celsius);
-        double season = seasonalDeltaC(level);
+        double season = seasonalDeltaC(level, pos);
         double weatherDelta = CompatState.hasAtmospherics() && ClimateSyncConfig.atmosphericsEnabled()
                 ? AtmosphericsBridge.weatherDeltaC(level, x, y, z)
                 : 0.0;
 
-        EarthPlatformBridge.GeoInfo geo = null;
-        try {
-            geo = EarthPlatformBridge.geography(level, pos.getX(), pos.getZ());
-        } catch (Throwable ignored) {
-            // geography is optional diagnostics/terrain information
+        GeoClimateSample geo = EarthPlatformBridge.geoClimate(level, pos.getX(), pos.getY(), pos.getZ());
+        double latitude = geo.latitude();
+        double longitude = geo.longitude();
+        double elevation = geo.terrainElevationMeters();
+        int surfaceY = geo.surfaceY();
+        if (surfaceY == Integer.MIN_VALUE) {
+            double surface = EarthPlatformBridge.surfaceElevation(level, pos.getX(), pos.getZ());
+            surfaceY = Double.isFinite(surface) && surface != 0.0 ? (int) Math.floor(surface) : pos.getY();
         }
-        double latitude = geo == null ? 0.0 : geo.latitude();
-        double longitude = geo == null ? 0.0 : geo.longitude();
-        double elevation = geo == null ? 0.0 : geo.elevationMeters();
+        double heightAboveSurface = pos.getY() - surfaceY;
+
+        String seasonCurveSource = "none";
+        boolean seasonalTropical = false;
+        if (CompatState.hasSereneSeasons() && ClimateSyncConfig.sereneSeasonsEnabled()) {
+            try {
+                seasonCurveSource = SeasonBridge.curveSource(level, pos);
+                seasonalTropical = SeasonBridge.isTropical(level, pos);
+            } catch (Throwable ignored) {
+                seasonCurveSource = "none";
+            }
+        }
 
         WeatherSource weatherSource = WeatherSource.CLIMATESYNC_FALLBACK;
         WindSource windSource = WindSource.CLIMATESYNC_LOCAL;
+        ProviderStatus weatherStatus = ProviderStatus.FALLBACK;
+        ProviderStatus windStatus = ProviderStatus.FALLBACK;
         ProviderStatus status = ProviderStatus.FALLBACK;
         String fallbackReason = "";
+        String providerDetail = "";
         double pressure = standardPressureHpa(y);
-        double humidity = fallbackHumidity(level, pos);
+        double humidity = clamp(geo.typicalHumidity(), 0.0, 1.0);
         WindState wind = WindState.CALM;
+        double windBaseSpeed = 0.0;
+        double heightFactor = 1.0;
+        double terrainFactor = 1.0;
 
         boolean paRequested = ClimateSyncConfig.useProjectAtmosphereWeather() || ClimateSyncConfig.useProjectAtmosphereWind();
         PaForecastResult pa = null;
         if (paRequested && CompatState.hasProjectAtmosphere()) {
-            pa = sampleProjectAtmosphere(level, pos, now, seasonStamp, celsius, diurnal, season);
+            pa = sampleProjectAtmosphere(level, pos, now, seasonStamp, geo, celsius, diurnal, season);
         }
 
         if (ClimateSyncConfig.useProjectAtmosphereWeather()) {
             if (pa != null) {
-                pressure = pa.pressureHpa();
-                humidity = pa.relativeHumidity();
+                // Forecast curves generated at PA_REFERENCE_Y; convert pressure barometrically
+                // to the sample height (no provider-side altitude factor is involved).
+                double referencePressure = pa.referencePressureHpa();
+                double refStandard = standardPressureHpa(PA_REFERENCE_Y);
+                pressure = clamp(referencePressure * standardPressureHpa(y) / refStandard, 800.0, 1100.0);
+                humidity = clamp(pa.relativeHumidity(), 0.0, 1.0);
                 weatherSource = WeatherSource.PROJECT_ATMOSPHERE;
+                weatherStatus = ProviderStatus.FORECAST;
                 PA_FORECAST_HITS.incrementAndGet();
-                status = ProviderStatus.PARTIAL;
-                fallbackReason = "project_atmosphere_live_simulation_overworld_only";
+                providerDetail = "project_atmosphere_private_forecast_reference_y=" + PA_REFERENCE_Y;
             } else {
                 FALLBACK_WEATHER_HITS.incrementAndGet();
                 fallbackReason = CompatState.hasProjectAtmosphere()
                         ? "project_atmosphere_forecast_unavailable"
                         : "project_atmosphere_absent";
-                status = ProviderStatus.FALLBACK;
+                weatherStatus = ProviderStatus.FALLBACK;
             }
         } else {
             FALLBACK_WEATHER_HITS.incrementAndGet();
             fallbackReason = "weather_provider_climatesync_fallback";
-            status = ProviderStatus.FALLBACK;
+            weatherStatus = ProviderStatus.FALLBACK;
         }
 
         if (ClimateSyncConfig.useProjectAtmosphereWind()) {
             if (pa != null) {
-                wind = applyProjectAtmosphereWind(level, pos, pa, seasonStamp, now);
+                WindResult result = applyProjectAtmosphereWind(level, pos, pa, now, surfaceY, heightAboveSurface);
+                wind = result.wind();
+                windBaseSpeed = result.baseSpeed();
+                heightFactor = result.heightFactor();
+                terrainFactor = result.terrainFactor();
                 windSource = WindSource.PROJECT_ATMOSPHERE;
+                windStatus = ProviderStatus.FORECAST;
                 WIND_PA_HITS.incrementAndGet();
-                if (status == ProviderStatus.FALLBACK) {
-                    status = ProviderStatus.PARTIAL;
-                }
             } else {
-                wind = fallbackWind(level, x, y, z, pos);
+                WindResult result = fallbackWind(level, x, y, z, pos, surfaceY, heightAboveSurface);
+                wind = result.wind();
+                windBaseSpeed = result.baseSpeed();
+                heightFactor = result.heightFactor();
+                terrainFactor = result.terrainFactor();
                 windSource = WindSource.CLIMATESYNC_LOCAL;
+                windStatus = ProviderStatus.FALLBACK;
                 WIND_LOCAL_HITS.incrementAndGet();
             }
         } else {
-            wind = fallbackWind(level, x, y, z, pos);
+            WindResult result = fallbackWind(level, x, y, z, pos, surfaceY, heightAboveSurface);
+            wind = result.wind();
+            windBaseSpeed = result.baseSpeed();
+            heightFactor = result.heightFactor();
+            terrainFactor = result.terrainFactor();
             windSource = WindSource.CLIMATESYNC_LOCAL;
+            windStatus = ProviderStatus.FALLBACK;
             WIND_LOCAL_HITS.incrementAndGet();
             if (fallbackReason.isEmpty()) {
                 fallbackReason = "wind_provider_climatesync_local";
             }
         }
 
+        if (weatherStatus == ProviderStatus.FORECAST || windStatus == ProviderStatus.FORECAST) {
+            // PA supplies forecast pressure/humidity/wind only; cloud cover, precipitation and
+            // storm intensity remain ClimateSync local estimates in cubic (PA's live simulation
+            // is Overworld-only). A live simulation is never reported here.
+            status = ProviderStatus.PARTIAL;
+            if (fallbackReason.isEmpty()) {
+                fallbackReason = "project_atmosphere_forecast_only_clouds_precipitation_local_fallback";
+            }
+        } else {
+            status = ProviderStatus.FALLBACK;
+        }
+
+        String weatherOwner = resolveWeatherOwner(level);
         double airTemperature = celsius + diurnal + season + weatherDelta;
 
         // Cloud cover, precipitation and storm are estimated locally because Project
@@ -325,28 +499,67 @@ public final class AtmosphereEngine {
                 status,
                 weatherSource,
                 windSource,
-                fallbackReason);
+                fallbackReason,
+                weatherStatus,
+                windStatus,
+                weatherOwner,
+                seasonCurveSource,
+                seasonalTropical,
+                geo.origin(),
+                geo.confidence(),
+                windBaseSpeed,
+                heightFactor,
+                terrainFactor,
+                heightAboveSurface,
+                surfaceY,
+                providerDetail);
+    }
+
+    /**
+     * Weather ownership in cubic. Project Atmosphere's cloud policy is Overworld-only, so in
+     * cubic Simple Clouds owns weather when its generator is active (unless external weather
+     * control is enabled and ClimateSync is configured to respect it); otherwise ClimateSync's
+     * local estimate owns cloud cover/precipitation/storm.
+     */
+    private static String resolveWeatherOwner(ServerLevel level) {
+        if (CompatState.hasSimpleClouds()) {
+            try {
+                SimpleCloudsBridge.Ownership ownership = SimpleCloudsBridge.ownership(level);
+                if (ownership.externalWeatherControl()) {
+                    return ClimateSyncConfig.respectSimpleCloudsExternalControl()
+                            ? "external_weather_control" : "simpleclouds_or_dimension_default";
+                }
+                if (ownership.managerPresent() && !ownership.usesVanillaWeather() && ownership.cloudGeneratorActive()) {
+                    return "simpleclouds";
+                }
+            } catch (Throwable ignored) {
+                // keep the ClimateSync owner below
+            }
+        }
+        return "climate_sync_cubic_local";
     }
 
     private static PaForecastResult sampleProjectAtmosphere(
             ServerLevel level, BlockPos pos, long now, String seasonStamp,
-            double celsius, double diurnal, double season) {
+            GeoClimateSample centerGeo, double celsius, double diurnal, double season) {
         try {
             int regionSize = ClimateSyncConfig.weatherRegionSize();
             int regionX = Math.floorDiv(pos.getX(), regionSize);
             int regionZ = Math.floorDiv(pos.getZ(), regionSize);
             BlockPos center = new BlockPos(
                     regionX * regionSize + regionSize / 2,
-                    pos.getY(),
+                    PA_REFERENCE_Y,
                     regionZ * regionSize + regionSize / 2);
             List<PaSampleInput> inputs = new ArrayList<>();
             for (int gx = -PA_GRID_RADIUS; gx <= PA_GRID_RADIUS; gx++) {
                 for (int gz = -PA_GRID_RADIUS; gz <= PA_GRID_RADIUS; gz++) {
-                    BlockPos sp = new BlockPos(center.getX() + gx * PA_GRID_STEP, center.getY(), center.getZ() + gz * PA_GRID_STEP);
-                    Holder<Biome> biome = level.getBiomeManager().getBiome(sp);
-                    if (biome == null || biome.unwrapKey().isEmpty()) {
-                        continue;
-                    }
+                    BlockPos sp = new BlockPos(
+                            center.getX() + gx * PA_GRID_STEP,
+                            PA_REFERENCE_Y,
+                            center.getZ() + gz * PA_GRID_STEP);
+                    GeoClimateSample sampleGeo = gx == 0 && gz == 0 && centerGeo != null
+                            ? centerGeo
+                            : EarthPlatformBridge.geoClimate(level, sp.getX(), sp.getY(), sp.getZ());
                     float sampleCelsius = (float) baselineCelsius(level, sp);
                     if (!Float.isFinite(sampleCelsius)) {
                         sampleCelsius = (float) celsius;
@@ -369,7 +582,7 @@ public final class AtmosphereEngine {
                         week[day][0] = min;
                         week[day][1] = max;
                     }
-                    inputs.add(new PaSampleInput(biome.unwrapKey().get().location(), sp, week, 1));
+                    inputs.add(new PaSampleInput(sp, week, sampleGeo, 1));
                 }
             }
             if (inputs.isEmpty()) {
@@ -381,130 +594,187 @@ public final class AtmosphereEngine {
         }
     }
 
-    private static WindState applyProjectAtmosphereWind(
-            ServerLevel level, BlockPos pos, PaForecastResult pa, String seasonStamp, long now) {
+    private record WindResult(WindState wind, double baseSpeed, double heightFactor, double terrainFactor) {
+    }
+
+    private static WindResult applyProjectAtmosphereWind(
+            ServerLevel level, BlockPos pos, PaForecastResult pa, long now,
+            int surfaceY, double heightAboveSurface) {
         int regionSize = ClimateSyncConfig.weatherRegionSize();
         int regionX = Math.floorDiv(pos.getX(), regionSize);
         int regionZ = Math.floorDiv(pos.getZ(), regionSize);
         WindKey key = new WindKey(level.dimension().location().toString(), regionX, regionZ, regionSize);
 
-        double speed = pa.windBaseSpeedMps();
+        double speed = Math.max(0.0, pa.windBaseSpeedMps());
         double angle = pa.windAngleRadians();
-        double newX = Math.cos(angle) * speed;
-        double newZ = Math.sin(angle) * speed;
-        double newGust = pa.windGustSpeedMps();
+        double targetX = Math.cos(angle) * speed;
+        double targetZ = Math.sin(angle) * speed;
+        double targetGust = Math.max(0.0, pa.windGustSpeedMps());
 
-        // Exponential smoothing between consecutive refreshes of the same region.
-        double alpha = clamp(ClimateSyncConfig.windSmoothing(), 0.0, 1.0);
-        WindKey windKey = key;
-        SmoothedWind smoothed = REGION_WIND.computeIfAbsent(windKey, ignored -> new SmoothedWind());
+        if (REGION_WIND.size() >= MAX_REGION_WIND_ENTRIES) {
+            evictRegionWind(now);
+        }
+        SmoothedWind smoothed = REGION_WIND.computeIfAbsent(key, ignored -> new SmoothedWind());
         double x;
         double z;
         double gust;
         synchronized (smoothed) {
             if (!smoothed.initialized) {
-                smoothed.x = newX;
-                smoothed.z = newZ;
-                smoothed.gust = newGust;
+                smoothed.targetX = targetX;
+                smoothed.targetZ = targetZ;
+                smoothed.targetGust = targetGust;
+                smoothed.currentX = targetX;
+                smoothed.currentZ = targetZ;
+                smoothed.currentGust = targetGust;
+                smoothed.lastEvaluationTick = now;
                 smoothed.initialized = true;
             } else {
-                smoothed.x += (newX - smoothed.x) * alpha;
-                smoothed.z += (newZ - smoothed.z) * alpha;
-                smoothed.gust += (newGust - smoothed.gust) * alpha;
+                boolean targetChanged = Math.abs(targetX - smoothed.targetX) > 1e-6
+                        || Math.abs(targetZ - smoothed.targetZ) > 1e-6
+                        || Math.abs(targetGust - smoothed.targetGust) > 1e-4;
+                long dt = now - smoothed.lastEvaluationTick;
+                if (dt < 0) {
+                    // Time went backwards (world reload): restart from the new forecast.
+                    smoothed.currentX = targetX;
+                    smoothed.currentZ = targetZ;
+                    smoothed.currentGust = targetGust;
+                    smoothed.lastEvaluationTick = now;
+                } else if (targetChanged) {
+                    // Start the transition at this tick from the previous state; the elapsed
+                    // time belongs to the previous target and is not counted for the new one.
+                    smoothed.lastEvaluationTick = now;
+                } else if (dt > 0) {
+                    int tau = ClimateSyncConfig.windSmoothingTimeTicks();
+                    double alpha = tau <= 0 ? 1.0 : 1.0 - Math.exp(-(double) dt / (double) tau);
+                    smoothed.currentX += (smoothed.targetX - smoothed.currentX) * alpha;
+                    smoothed.currentZ += (smoothed.targetZ - smoothed.currentZ) * alpha;
+                    smoothed.currentGust += (smoothed.targetGust - smoothed.currentGust) * alpha;
+                    smoothed.lastEvaluationTick = now;
+                }
+                smoothed.targetX = targetX;
+                smoothed.targetZ = targetZ;
+                smoothed.targetGust = targetGust;
             }
-            smoothed.updatedTick = now;
-            x = smoothed.x;
-            z = smoothed.z;
-            gust = smoothed.gust;
+            x = smoothed.currentX;
+            z = smoothed.currentZ;
+            gust = smoothed.currentGust;
         }
 
-        // Blend across the border with an already cached neighbour region (smoothing between regions).
-        int edge = Math.min(
-                Math.floorMod(pos.getX(), regionSize),
-                regionSize - 1 - Math.floorMod(pos.getX(), regionSize));
-        int edgeZ = Math.min(
-                Math.floorMod(pos.getZ(), regionSize),
-                regionSize - 1 - Math.floorMod(pos.getZ(), regionSize));
-        int edgeDistance = Math.min(edge, edgeZ);
-        if (edgeDistance < 48) {
-            int neighbourX = regionX + (edge <= edgeZ ? (Math.floorMod(pos.getX(), regionSize) == edge ? -1 : 1) : 0);
-            int neighbourZ = regionZ + (edge > edgeZ ? (Math.floorMod(pos.getZ(), regionSize) == edgeZ ? -1 : 1) : 0);
+        // Blend across the border with a fresh neighbour region state only.
+        int modX = Math.floorMod(pos.getX(), regionSize);
+        int modZ = Math.floorMod(pos.getZ(), regionSize);
+        int edgeX = Math.min(modX, regionSize - 1 - modX);
+        int edgeZ = Math.min(modZ, regionSize - 1 - modZ);
+        int edgeDistance = Math.min(edgeX, edgeZ);
+        if (edgeDistance < NEIGHBOUR_BLEND_DISTANCE) {
+            int neighbourX = regionX + (edgeX <= edgeZ ? (modX == edgeX ? -1 : 1) : 0);
+            int neighbourZ = regionZ + (edgeX > edgeZ ? (modZ == edgeZ ? -1 : 1) : 0);
             WindKey neighbourKey = new WindKey(key.dimension(), neighbourX, neighbourZ, regionSize);
             SmoothedWind neighbour = REGION_WIND.get(neighbourKey);
+            int windTtl = Math.max(1, ClimateSyncConfig.windCacheTtlTicks());
             if (neighbour != null) {
                 double nx;
                 double nz;
                 double ng;
+                boolean fresh;
                 synchronized (neighbour) {
-                    nx = neighbour.x;
-                    nz = neighbour.z;
-                    ng = neighbour.gust;
+                    fresh = neighbour.initialized
+                            && now >= neighbour.lastEvaluationTick
+                            && now - neighbour.lastEvaluationTick <= Math.max(200L, windTtl * 4L);
+                    nx = neighbour.currentX;
+                    nz = neighbour.currentZ;
+                    ng = neighbour.currentGust;
                 }
-                double weight = (48.0 - edgeDistance) / 48.0 * 0.5;
-                x = x * (1.0 - weight) + nx * weight;
-                z = z * (1.0 - weight) + nz * weight;
-                gust = gust * (1.0 - weight) + ng * weight;
+                if (fresh) {
+                    double weight = (NEIGHBOUR_BLEND_DISTANCE - edgeDistance) / (double) NEIGHBOUR_BLEND_DISTANCE * 0.5;
+                    x = x * (1.0 - weight) + nx * weight;
+                    z = z * (1.0 - weight) + nz * weight;
+                    gust = gust * (1.0 - weight) + ng * weight;
+                }
             }
         }
 
-        double horizontalFactor = heightFactor(pos.getY());
-        double terrainFactor = terrainFactor(level, pos);
-        x *= horizontalFactor * terrainFactor;
-        z *= horizontalFactor * terrainFactor;
-        gust *= horizontalFactor * terrainFactor;
+        double baseSpeed = Math.hypot(x, z);
+        double height = heightFactor(heightAboveSurface);
+        double terrain = terrainFactor(level, pos, x, z, surfaceY);
+        x *= height * terrain;
+        z *= height * terrain;
+        gust *= height * terrain;
 
         double vertical = 0.0;
         if (CompatState.hasAtmospherics() && ClimateSyncConfig.atmosphericsEnabled()) {
             // Keep AW's unique vertical thermal component without its horizontal base wind.
             vertical = AtmosphericsBridge.nativeWind(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5).vertical();
         }
-        return new WindState(x, z, vertical, Math.max(gust, Math.hypot(x, z)));
+        return new WindResult(
+                new WindState(x, z, vertical, Math.max(gust, Math.hypot(x, z))),
+                baseSpeed, height, terrain);
     }
 
-    private static WindState fallbackWind(ServerLevel level, double x, double y, double z, BlockPos pos) {
+    private static WindResult fallbackWind(
+            ServerLevel level, double x, double y, double z, BlockPos pos,
+            int surfaceY, double heightAboveSurface) {
         if (!CompatState.hasAtmospherics() || !ClimateSyncConfig.atmosphericsEnabled()) {
-            return WindState.CALM;
+            return new WindResult(WindState.CALM, 0.0, 1.0, 1.0);
         }
         // Create: Atmospherics' own wind field is the single fallback base; its altitude
-        // profile and thermals are already included, so only terrain shelter is applied here.
+        // profile and thermals are already included, so no second height profile is applied
+        // here, only the terrain/relief model.
         WindState nativeWind = AtmosphericsBridge.nativeWind(level, x, y, z);
-        double terrainFactor = terrainFactor(level, pos);
-        return new WindState(
-                nativeWind.x() * terrainFactor,
-                nativeWind.z() * terrainFactor,
+        double terrain = terrainFactor(level, pos, nativeWind.x(), nativeWind.z(), surfaceY);
+        WindState result = new WindState(
+                nativeWind.x() * terrain,
+                nativeWind.z() * terrain,
                 nativeWind.vertical(),
-                Math.max(nativeWind.gustSpeed() * terrainFactor, nativeWind.speed() * terrainFactor));
+                Math.max(nativeWind.gustSpeed() * terrain, nativeWind.speed() * terrain));
+        return new WindResult(result, nativeWind.speed(), 1.0, terrain);
     }
 
-    private static double heightFactor(double y) {
+    /**
+     * Single ClimateSync height profile, expressed in height above the local surface:
+     * {@code surfaceFraction + (1 - surfaceFraction) * transition(clamp(h / heightScaleBlocks, 0, 1))}.
+     */
+    private static double heightFactor(double heightAboveSurface) {
         if (!ClimateSyncConfig.windProfileEnabled()) {
             return 1.0;
         }
-        double floor = ClimateSyncConfig.windFloorY();
-        double ceiling = ClimateSyncConfig.windCeilingY();
         double surface = clamp(ClimateSyncConfig.windSurfaceFraction(), 0.0, 1.0);
-        if (ceiling <= floor) {
-            return 1.0;
+        double scale = Math.max(1, ClimateSyncConfig.windHeightScaleBlocks());
+        double t = clamp(heightAboveSurface / scale, 0.0, 1.0);
+        double shape;
+        String transition = ClimateSyncConfig.windProfileTransition();
+        if ("linear".equalsIgnoreCase(transition)) {
+            shape = t;
+        } else if ("logarithmic".equalsIgnoreCase(transition)) {
+            shape = Math.log1p(9.0 * t) / Math.log(10.0);
+        } else {
+            shape = t * t * (3.0 - 2.0 * t);
         }
-        if (y <= floor) {
-            return surface;
-        }
-        if (y >= ceiling) {
-            return 1.0;
-        }
-        double t = (y - floor) / (ceiling - floor);
-        double smooth = t * t * (3.0 - 2.0 * t);
-        return surface + (1.0 - surface) * smooth;
+        return surface + (1.0 - surface) * shape;
     }
 
-    private static double terrainFactor(ServerLevel level, BlockPos pos) {
+    /**
+     * Local terrain/relief wind model. Keeps the original sky-exposure fallback and adds a
+     * smooth, non-CFD relief model sampled upwind/crosswind:
+     * <ul>
+     *   <li>mountain barrier: terrain higher upwind shelters the position;</li>
+     *   <li>valley channeling: local depression relative to crosswind terrain speeds the flow up;</li>
+     *   <li>open elevated terrain (hill/ridge) exposure;</li>
+     *   <li>coastal/water exposure near Earth Platform sea level (62);</li>
+     *   <li>canopy/obstructed sky shelter from roughness.</li>
+     * </ul>
+     * All terms are ratios clamped to {@code 0..1} sampled over {@code reliefSampleDistance}
+     * blocks, so neighbouring cells transition smoothly.
+     */
+    private static double terrainFactor(ServerLevel level, BlockPos pos, double dirX, double dirZ, int surfaceY) {
         if (!ClimateSyncConfig.windTerrainEnabled()) {
             return 1.0;
         }
         boolean exposed = true;
+        boolean loaded = false;
         try {
-            // Never load a chunk just to sample wind: unloaded columns are treated as open.
-            if (level.hasChunkAt(pos)) {
+            loaded = level.hasChunkAt(pos);
+            if (loaded) {
                 exposed = level.canSeeSky(pos);
             }
         } catch (Throwable ignored) {
@@ -515,11 +785,83 @@ public final class AtmosphereEngine {
         if (exposed) {
             factor = 1.0 + ClimateSyncConfig.windExposureStrength() * roughness;
         } else {
-            factor = 1.0 - ClimateSyncConfig.windShelterStrength();
+            factor = 1.0 - ClimateSyncConfig.windShelterStrength()
+                    - ClimateSyncConfig.windCanopyShelterStrength() * roughness;
         }
         // Rough terrain slightly increases surface turbulence losses.
         factor *= 1.0 - 0.15 * roughness;
-        return clamp(factor, 0.1, 1.5);
+
+        int localSurface = surfaceY;
+        if (localSurface == Integer.MIN_VALUE) {
+            localSurface = columnSurfaceY(level, pos.getX(), pos.getZ(), pos.getY());
+        }
+        if (localSurface != Integer.MIN_VALUE) {
+            double directionLength = Math.hypot(dirX, dirZ);
+            if (directionLength > 1e-6) {
+                double dx = dirX / directionLength;
+                double dz = dirZ / directionLength;
+                int distance = Math.max(16, ClimateSyncConfig.windReliefSampleDistance());
+                int near = distance / 2;
+
+                int upNear = columnSurfaceY(level, pos.getX() + (int) Math.round(dx * near),
+                        pos.getZ() + (int) Math.round(dz * near), pos.getY());
+                int upFar = columnSurfaceY(level, pos.getX() + (int) Math.round(dx * distance),
+                        pos.getZ() + (int) Math.round(dz * distance), pos.getY());
+                double barrier = 0.0;
+                if (upNear != Integer.MIN_VALUE) {
+                    barrier = Math.max(barrier, clamp((upNear - localSurface) / (double) near, 0.0, 1.0));
+                }
+                if (upFar != Integer.MIN_VALUE) {
+                    barrier = Math.max(barrier, clamp((upFar - localSurface) / (double) distance, 0.0, 1.0));
+                }
+                if (barrier > 0.0) {
+                    factor *= 1.0 - ClimateSyncConfig.windReliefBarrierStrength() * barrier;
+                }
+
+                // Crosswind samples for valley/hill terms.
+                int left = columnSurfaceY(level, pos.getX() + (int) Math.round(-dz * near),
+                        pos.getZ() + (int) Math.round(dx * near), pos.getY());
+                int right = columnSurfaceY(level, pos.getX() + (int) Math.round(dz * near),
+                        pos.getZ() + (int) Math.round(-dx * near), pos.getY());
+                if (left != Integer.MIN_VALUE && right != Integer.MIN_VALUE) {
+                    double crossAverage = (left + right) * 0.5;
+                    double valley = clamp((crossAverage - localSurface) / (double) near, 0.0, 1.0);
+                    if (valley > 0.0) {
+                        factor *= 1.0 + ClimateSyncConfig.windValleyChannelingStrength() * valley;
+                    }
+                    double surround = crossAverage;
+                    if (upFar != Integer.MIN_VALUE) {
+                        surround = (surround + upFar) * 0.5;
+                    }
+                    double hill = clamp((localSurface - surround) / (double) distance, 0.0, 1.0);
+                    if (hill > 0.0) {
+                        factor *= 1.0 + ClimateSyncConfig.windHillExposureStrength() * hill;
+                    }
+                }
+            }
+            // Coastal / open water exposure near sea level.
+            double coastalT = clamp((SEA_LEVEL_Y + 6 - localSurface) / 6.0, 0.0, 1.0);
+            if (coastalT > 0.0) {
+                factor *= 1.0 + ClimateSyncConfig.windCoastalStrength() * coastalT;
+            }
+        }
+        return clamp(factor, 0.05, 1.8);
+    }
+
+    private static int columnSurfaceY(ServerLevel level, int x, int z, int referenceY) {
+        int surface = EarthPlatformBridge.surfaceBlockY(level, x, referenceY, z);
+        if (surface != Integer.MIN_VALUE) {
+            return surface;
+        }
+        try {
+            BlockPos column = new BlockPos(x, 0, z);
+            if (level.hasChunkAt(column)) {
+                return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            }
+        } catch (Throwable ignored) {
+            // unavailable column
+        }
+        return Integer.MIN_VALUE;
     }
 
     private static double standardPressureHpa(double y) {
@@ -528,23 +870,57 @@ public final class AtmosphereEngine {
         return Double.isFinite(p) ? clamp(p, 800.0, 1100.0) : 1013.25;
     }
 
-    private static double fallbackHumidity(ServerLevel level, BlockPos pos) {
-        try {
-            Holder<Biome> biome = level.getBiomeManager().getBiome(pos);
-            if (biome != null) {
-                float downfall = biome.value().getModifiedClimateSettings().downfall();
-                if (Float.isFinite(downfall)) {
-                    return clamp(downfall, 0.0, 1.0);
-                }
-            }
-        } catch (Throwable ignored) {
-            // fall through
-        }
-        return 0.5;
-    }
-
     private static double clamp(double value, double min, double max) {
         return value < min ? min : (value > max ? max : value);
+    }
+
+    /** Size-bounded eviction: expired entries first, then the oldest snapshots. */
+    private static void evictSnapshots(long now) {
+        int ttl = Math.max(1, Math.min(
+                ClimateSyncConfig.weatherCacheTtlTicks(),
+                ClimateSyncConfig.windCacheTtlTicks()));
+        long maxAge = Math.max(200L, ttl * 8L);
+        SNAPSHOTS.entrySet().removeIf(entry -> {
+            AtmosphereSnapshot snapshot = entry.getValue().snapshot();
+            return now >= snapshot.sampledGameTick() && now - snapshot.sampledGameTick() > maxAge;
+        });
+        if (SNAPSHOTS.size() < MAX_SNAPSHOT_ENTRIES) {
+            return;
+        }
+        List<Map.Entry<CellKey, CachedSnapshot>> entries = new ArrayList<>(SNAPSHOTS.entrySet());
+        entries.sort(Comparator.comparingLong(e -> e.getValue().snapshot().sampledGameTick()));
+        int toRemove = Math.max(1, entries.size() / 10);
+        for (int i = 0; i < toRemove && i < entries.size(); i++) {
+            SNAPSHOTS.remove(entries.get(i).getKey(), entries.get(i).getValue());
+        }
+    }
+
+    /** Size-bounded eviction for regional wind smoothing states. */
+    private static void evictRegionWind(long now) {
+        if (REGION_WIND.size() < MAX_REGION_WIND_ENTRIES) {
+            return;
+        }
+        int ttl = Math.max(1, ClimateSyncConfig.windCacheTtlTicks());
+        long maxAge = Math.max(1200L, ttl * 40L);
+        REGION_WIND.entrySet().removeIf(entry -> {
+            SmoothedWind state = entry.getValue();
+            synchronized (state) {
+                return now >= state.lastEvaluationTick && now - state.lastEvaluationTick > maxAge;
+            }
+        });
+        if (REGION_WIND.size() < MAX_REGION_WIND_ENTRIES) {
+            return;
+        }
+        List<Map.Entry<WindKey, SmoothedWind>> entries = new ArrayList<>(REGION_WIND.entrySet());
+        entries.sort(Comparator.comparingLong(e -> {
+            synchronized (e.getValue()) {
+                return e.getValue().lastEvaluationTick;
+            }
+        }));
+        int toRemove = Math.max(1, entries.size() / 10);
+        for (int i = 0; i < toRemove && i < entries.size(); i++) {
+            REGION_WIND.remove(entries.get(i).getKey(), entries.get(i).getValue());
+        }
     }
 
     /** Drops all cached snapshots and regional winds (server stop / config reload). */
@@ -578,6 +954,14 @@ public final class AtmosphereEngine {
         SNAPSHOTS.keySet().removeIf(key -> key.dimension().equals(dimension));
     }
 
+    /** Drops one region's wind smoothing state (used when a region forecast is rebuilt). */
+    public static void invalidateRegionWind(String dimension, int regionX, int regionZ, int regionSize) {
+        if (dimension == null) {
+            return;
+        }
+        REGION_WIND.remove(new WindKey(dimension, regionX, regionZ, regionSize));
+    }
+
     public static long snapshotsComputed() {
         return SNAPSHOTS_COMPUTED.get();
     }
@@ -600,5 +984,15 @@ public final class AtmosphereEngine {
 
     public static long windLocalHits() {
         return WIND_LOCAL_HITS.get();
+    }
+
+    /** @return number of cached snapshots (diagnostics) */
+    public static int cachedSnapshotCount() {
+        return SNAPSHOTS.size();
+    }
+
+    /** @return number of regional wind smoothing states (diagnostics) */
+    public static int cachedRegionWindCount() {
+        return REGION_WIND.size();
     }
 }

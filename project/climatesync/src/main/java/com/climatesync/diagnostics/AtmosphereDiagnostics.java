@@ -10,6 +10,7 @@ import com.climatesync.compat.ClimateSyncHooks;
 import com.climatesync.compat.CompatState;
 import com.climatesync.compat.SeasonBridge;
 import com.climatesync.compat.SimpleCloudsBridge;
+import com.climatesync.compat.TwistermillBridge;
 import java.util.Locale;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,19 +50,27 @@ public final class AtmosphereDiagnostics {
                     .append(" cs=").append(CompatState.versionOf("cold_sweat"))
                     .append(" ss=").append(CompatState.versionOf("sereneseasons"))
                     .append(" snapshots=").append(AtmosphereEngine.snapshotsComputed())
-                    .append(" cacheHits=").append(AtmosphereEngine.snapshotCacheHits());
+                    .append(" cacheHits=").append(AtmosphereEngine.snapshotCacheHits())
+                    .append(" cachedSnapshots=").append(AtmosphereEngine.cachedSnapshotCount())
+                    .append(" cachedRegionWinds=").append(AtmosphereEngine.cachedRegionWindCount());
         }
 
         if (ClimateSyncConfig.diagGeoclimate()) {
             out.append(" | geoclimate lat=").append(fmt(snapshot.latitude()))
                     .append(" lon=").append(fmt(snapshot.longitude()))
                     .append(" elevM=").append(fmt(snapshot.elevationMeters()))
-                    .append(" baselineC=").append(fmt(snapshot.baselineTemperatureC()));
+                    .append(" baselineC=").append(fmt(snapshot.baselineTemperatureC()))
+                    .append(" origin=").append(snapshot.geoOrigin())
+                    .append(" confidence=").append(fmt(snapshot.geoConfidence()))
+                    .append(" surfaceY=").append(snapshot.surfaceY())
+                    .append(" heightAboveSurface=").append(fmt(snapshot.heightAboveSurface()));
         }
 
         if (ClimateSyncConfig.diagSeason()) {
             out.append(" | season stamp=").append(AtmosphereEngine.seasonStamp(level))
-                    .append(" deltaC=").append(fmt(snapshot.seasonalDeltaC()));
+                    .append(" deltaC=").append(fmt(snapshot.seasonalDeltaC()))
+                    .append(" curve=").append(snapshot.seasonCurveSource())
+                    .append(" tropical=").append(snapshot.seasonalTropical());
             if (CompatState.hasSereneSeasons()) {
                 try {
                     SeasonBridge.SeasonInfo info = SeasonBridge.info(level);
@@ -86,17 +95,25 @@ public final class AtmosphereDiagnostics {
                     .append(" cloud=").append(fmt(snapshot.cloudCover()))
                     .append(" precip=").append(fmt(snapshot.precipitationIntensity()))
                     .append(" precipType=").append(snapshot.precipitationType())
-                    .append(" storm=").append(fmt(snapshot.stormIntensity()));
+                    .append(" storm=").append(fmt(snapshot.stormIntensity()))
+                    .append(" weatherStatus=").append(snapshot.weatherStatus())
+                    .append(" weatherOwner=").append(snapshot.weatherOwner())
+                    .append(" detail=").append(snapshot.providerDetail());
         }
 
         if (ClimateSyncConfig.diagWind()) {
             WindState wind = snapshot.wind();
-            out.append(" | wind x=").append(fmt(wind.x()))
+            out.append(" | wind provider=").append(snapshot.windStatus())
+                    .append(" baseSpeedMps=").append(fmt(snapshot.windBaseSpeedMps()))
+                    .append(" heightFactor=").append(fmt(snapshot.windHeightFactor()))
+                    .append(" terrainFactor=").append(fmt(snapshot.windTerrainFactor()))
+                    .append(" x=").append(fmt(wind.x()))
                     .append(" z=").append(fmt(wind.z()))
                     .append(" vertical=").append(fmt(wind.vertical()))
                     .append(" gust=").append(fmt(wind.gustSpeed()))
                     .append(" speed=").append(fmt(wind.speed()))
                     .append(" bearingDeg=").append(fmt(wind.bearingDegrees()))
+                    .append(" cacheAgeTicks=").append(snapshot.ageTicks(level.getGameTime()))
                     .append(" paHits=").append(AtmosphereEngine.windPaHits())
                     .append(" localHits=").append(AtmosphereEngine.windLocalHits());
         }
@@ -108,7 +125,8 @@ public final class AtmosphereDiagnostics {
                 try {
                     out.append(" worldTraitC=").append(fmt(ColdSweatBridge.worldTraitC(player)));
                     double raw = ColdSweatBridge.rawWorldC(ColdSweatBridge.worldModifiers(player));
-                    out.append(" rawWorldC=").append(Double.isNaN(raw) ? "n/a" : fmt(raw));
+                    out.append(" rawWorldC=").append(Double.isNaN(raw) ? "n/a" : fmt(raw))
+                            .append(" modifiers=").append(ColdSweatBridge.worldModifiers(player));
                 } catch (Throwable ignored) {
                     out.append(" cs=error");
                 }
@@ -123,6 +141,7 @@ public final class AtmosphereDiagnostics {
                     .append(" sampleWindOriginal=").append(ClimateSyncHooks.sampleWindServerOriginal())
                     .append(" sampleTempReplaced=").append(ClimateSyncHooks.sampleTemperatureServerReplaced())
                     .append(" windToReplaced=").append(ClimateSyncHooks.windToServerReplaced())
+                    .append(" weatherDeltaSuppressed=").append(ClimateSyncHooks.weatherDeltaSuppressed())
                     .append(" windChillCubic=0");
         }
 
@@ -130,12 +149,17 @@ public final class AtmosphereDiagnostics {
             if (CompatState.hasSimpleClouds()) {
                 try {
                     SimpleCloudsBridge.Ownership ownership = SimpleCloudsBridge.ownership(level);
+                    SimpleCloudsBridge.Capabilities capabilities = SimpleCloudsBridge.capabilities();
                     out.append(" | simpleclouds api=").append(ownership.apiAvailable())
                             .append(" externalControl=").append(ownership.externalWeatherControl())
                             .append(" manager=").append(ownership.managerPresent())
                             .append(" generatorActive=").append(ownership.cloudGeneratorActive())
                             .append(" vanillaWeather=").append(ownership.usesVanillaWeather())
-                            .append(" owner=").append(ownership.owner());
+                            .append(" owner=").append(ownership.owner())
+                            .append(" externalToggle=").append(capabilities.externalWeatherControlToggle())
+                            .append(" regionSpawn=").append(capabilities.cloudRegionSpawn())
+                            .append(" regionEvents=").append(capabilities.cloudRegionEvents())
+                            .append(" localPrecipSetter=").append(capabilities.localPrecipitationIntensitySetter());
                 } catch (Throwable ignored) {
                     out.append(" | simpleclouds error");
                 }
@@ -147,7 +171,9 @@ public final class AtmosphereDiagnostics {
         if (ClimateSyncConfig.diagFallback()) {
             out.append(" | fallback reason=").append(snapshot.fallbackReason())
                     .append(" fallbackHits=").append(AtmosphereEngine.fallbackWeatherHits())
-                    .append(" paForecastHits=").append(AtmosphereEngine.paForecastHits());
+                    .append(" paForecastHits=").append(AtmosphereEngine.paForecastHits())
+                    .append(" twistermillCubicSamples=").append(TwistermillBridge.cubicSamples())
+                    .append(" twistermillOriginalFallbacks=").append(TwistermillBridge.originalFallbacks());
         }
 
         ClimateSync.LOGGER.info(out.toString());

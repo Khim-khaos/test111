@@ -40,7 +40,20 @@ public record AtmosphereSnapshot(
         ProviderStatus providerStatus,
         WeatherSource weatherSource,
         WindSource windSource,
-        String fallbackReason) {
+        String fallbackReason,
+        ProviderStatus weatherStatus,
+        ProviderStatus windStatus,
+        String weatherOwner,
+        String seasonCurveSource,
+        boolean seasonalTropical,
+        String geoOrigin,
+        double geoConfidence,
+        double windBaseSpeedMps,
+        double windHeightFactor,
+        double windTerrainFactor,
+        double heightAboveSurface,
+        int surfaceY,
+        String providerDetail) {
 
     public AtmosphereSnapshot {
         dimension = dimension == null ? "" : dimension;
@@ -67,6 +80,17 @@ public record AtmosphereSnapshot(
         weatherSource = weatherSource == null ? WeatherSource.CLIMATESYNC_FALLBACK : weatherSource;
         windSource = windSource == null ? WindSource.CLIMATESYNC_LOCAL : windSource;
         fallbackReason = fallbackReason == null ? "" : fallbackReason;
+        weatherStatus = weatherStatus == null ? ProviderStatus.FALLBACK : weatherStatus;
+        windStatus = windStatus == null ? ProviderStatus.FALLBACK : windStatus;
+        weatherOwner = weatherOwner == null ? "unknown" : weatherOwner;
+        seasonCurveSource = seasonCurveSource == null ? "none" : seasonCurveSource;
+        geoOrigin = geoOrigin == null ? "unavailable" : geoOrigin;
+        geoConfidence = clamp(finite(geoConfidence, 0.0), 0.0, 1.0);
+        windBaseSpeedMps = Math.max(0.0, finite(windBaseSpeedMps, 0.0));
+        windHeightFactor = Math.max(0.0, finite(windHeightFactor, 1.0));
+        windTerrainFactor = Math.max(0.0, finite(windTerrainFactor, 1.0));
+        heightAboveSurface = finite(heightAboveSurface, 0.0);
+        providerDetail = providerDetail == null ? "" : providerDetail;
     }
 
     private static double finite(double value, double fallback) {

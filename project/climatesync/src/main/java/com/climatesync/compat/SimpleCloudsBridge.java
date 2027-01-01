@@ -1,7 +1,9 @@
 package com.climatesync.compat;
 
 import java.lang.reflect.Method;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec2;
 
 /**
  * Read-only view of Simple Clouds 0.7.3 weather ownership.
@@ -22,8 +24,11 @@ public final class SimpleCloudsBridge {
     private static volatile Object hooks;
     private static volatile Method getCloudManager;
     private static volatile Method isExternalWeatherControlEnabled;
+    private static volatile Method setExternalWeatherControl;
     private static volatile Method isCloudGeneratorActive;
     private static volatile Method shouldUseVanillaWeather;
+    private static volatile Method createCloudRegion;
+    private static volatile boolean cloudRegionEventsPresent;
 
     private SimpleCloudsBridge() {
     }
@@ -36,6 +41,24 @@ public final class SimpleCloudsBridge {
             boolean cloudGeneratorActive,
             boolean usesVanillaWeather,
             String owner) {
+    }
+
+    /**
+     * Which weather operations the Simple Clouds API 1.4 actually exposes.
+     * <p>
+     * The API has a <b>global</b> external-weather-control toggle, cloud region spawning and
+     * cloud region tick events, but no setter for local cloud cover or local precipitation
+     * intensity at a position ({@code getRainLevel} and {@code getCloudTypeAtPosition} are
+     * read-only). ClimateSync therefore cannot push its per-cell cubic weather into Simple
+     * Clouds without calling non-API internals, which it deliberately does not do.
+     */
+    public record Capabilities(
+            boolean apiAvailable,
+            boolean externalWeatherControlToggle,
+            boolean cloudManagerQuery,
+            boolean cloudRegionSpawn,
+            boolean cloudRegionEvents,
+            boolean localPrecipitationIntensitySetter) {
     }
 
     public static Ownership ownership(Level level) {
@@ -80,6 +103,22 @@ public final class SimpleCloudsBridge {
         return new Ownership(apiAvailable, external, managerPresent, generatorActive, usesVanilla, owner);
     }
 
+    /** Reports the API surface relevant to weather integration without invoking any setter. */
+    public static Capabilities capabilities() {
+        try {
+            resolve();
+        } catch (Throwable ignored) {
+            // keep conservative defaults
+        }
+        return new Capabilities(
+                api != null && hooks != null,
+                setExternalWeatherControl != null,
+                getCloudManager != null,
+                createCloudRegion != null,
+                cloudRegionEventsPresent,
+                false);
+    }
+
     private static void resolve() {
         if (resolved) {
             return;
@@ -97,12 +136,23 @@ public final class SimpleCloudsBridge {
                     hooks = getHooks.invoke(api);
                     if (hooks != null) {
                         isExternalWeatherControlEnabled = findMethod(hooks.getClass(), "isExternalWeatherControlEnabled");
+                        setExternalWeatherControl = findMethod(hooks.getClass(), "setExternalWeatherControl", boolean.class);
                     }
                     getCloudManager = findMethod(apiClass, "getCloudManager", Level.class);
                     Class<?> managerClass = Class.forName(
                             "dev.nonamecrackers2.simpleclouds.api.common.world.ScAPICloudManager");
                     isCloudGeneratorActive = findMethod(managerClass, "isCloudGeneratorActive");
                     shouldUseVanillaWeather = findMethod(managerClass, "shouldUseVanillaWeather");
+                    createCloudRegion = findMethod(apiClass, "createCloudRegion", ResourceLocation.class,
+                            Vec2.class, float.class, float.class, float.class, float.class,
+                            float.class, float.class, float.class, int.class, int.class, int.class);
+                    try {
+                        Class.forName("dev.nonamecrackers2.simpleclouds.api.common.event.CloudRegionTickEvent",
+                                false, apiClass.getClassLoader());
+                        cloudRegionEventsPresent = true;
+                    } catch (Throwable ignored) {
+                        cloudRegionEventsPresent = false;
+                    }
                 }
             } catch (Throwable ignored) {
                 api = null;

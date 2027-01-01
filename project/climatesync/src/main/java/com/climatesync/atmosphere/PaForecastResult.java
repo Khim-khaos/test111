@@ -1,11 +1,18 @@
 package com.climatesync.atmosphere;
 
 /**
- * Values sampled from Project Atmosphere's regional forecast for one ClimateSync region.
- * Pressure in hPa, humidity in fraction {@code 0..1}, wind in m/s and radians.
+ * Values sampled from the Project Atmosphere regional forecast curves for one ClimateSync
+ * region.
+ * <p>
+ * The forecast is generated at the single reference height
+ * {@code AtmosphereEngine.PA_REFERENCE_Y} (64) so that the cache key does not depend on Y and
+ * no provider-side altitude factor is applied. {@code referencePressureHpa} is the pressure at
+ * that reference height; {@link AtmosphereEngine} converts it barometrically to the sample
+ * height. Wind is in m/s and radians (angle the wind blows towards); the ClimateSync height and
+ * terrain profiles are applied once afterwards.
  */
 public record PaForecastResult(
-        double pressureHpa,
+        double referencePressureHpa,
         double relativeHumidity,
         double windBaseSpeedMps,
         double windAngleRadians,

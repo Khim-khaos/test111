@@ -3,8 +3,8 @@ package com.climatesync.diagnostics;
 import com.climatesync.ClimateSync;
 import com.climatesync.ClimateSyncConfig;
 import com.climatesync.compat.ClimateSyncHooks;
+import com.climatesync.atmosphere.AtmosphereEngine;
 import com.climatesync.compat.ColdSweatBridge;
-import com.climatesync.compat.ColdSweatSeasonBridge;
 import com.climatesync.compat.CompatState;
 import com.climatesync.compat.DiurnalReference;
 import com.climatesync.compat.EarthPlatformBridge;
@@ -374,9 +374,9 @@ public final class ClimateDiagnostics {
         sample.epDiurnal = Double.isFinite(sample.epBase)
                 ? EarthPlatformBridge.diurnalDeltaC(sample.epBase, dayTime, precipitation)
                 : Double.NaN;
-        sample.epSeason = CompatState.hasColdSweatSeasons()
-                ? ColdSweatSeasonBridge.seasonOffsetC(level)
-                : Double.NaN;
+        // Single seasonal source: AtmosphereEngine/SeasonBridge (Cold Sweat curve when present,
+        // otherwise the ClimateSync fallback curve), matching the unified temperature pipeline.
+        sample.epSeason = AtmosphereEngine.seasonalDeltaC(level, awPos);
 
         if (sim == null) {
             return sample;

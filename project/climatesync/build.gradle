@@ -125,7 +125,8 @@ dependencies {
             "../../mods/ColdSweat-2.4.5.jar",
             "../../mods/coldsweat_altitude-0.8.2.jar",
             "../../mods/SereneSeasons-10.1.0.9.jar",
-            "../../mods/NeoForge-projectatmosphere-0.9.1.2.jar"
+            "../../mods/NeoForge-projectatmosphere-0.9.1.2.jar",
+            "../../mods/twistermill-1.21.1-0.2.0-beta.5.jar"
     )
 }
 

@@ -21,6 +21,7 @@ public final class ClimateSyncConfig {
     public static final ModConfigSpec.BooleanValue INTEGRATION_ATMOSPHERICS;
     public static final ModConfigSpec.BooleanValue INTEGRATION_COLD_SWEAT;
     public static final ModConfigSpec.BooleanValue INTEGRATION_SIMPLE_CLOUDS;
+    public static final ModConfigSpec.BooleanValue INTEGRATION_TWISTERMILL;
 
     // weather
     public static final ModConfigSpec.ConfigValue<String> WEATHER_PROVIDER;
@@ -32,17 +33,26 @@ public final class ClimateSyncConfig {
     public static final ModConfigSpec.IntValue WIND_CACHE_TTL_TICKS;
     public static final ModConfigSpec.BooleanValue WIND_PROFILE_ENABLED;
     public static final ModConfigSpec.DoubleValue WIND_PROFILE_SURFACE_FRACTION;
-    public static final ModConfigSpec.IntValue WIND_PROFILE_FLOOR_Y;
-    public static final ModConfigSpec.IntValue WIND_PROFILE_CEILING_Y;
-    public static final ModConfigSpec.DoubleValue WIND_SMOOTHING;
+    public static final ModConfigSpec.IntValue WIND_PROFILE_HEIGHT_SCALE_BLOCKS;
+    public static final ModConfigSpec.ConfigValue<String> WIND_PROFILE_TRANSITION;
+    public static final ModConfigSpec.IntValue WIND_SMOOTHING_TIME_TICKS;
     public static final ModConfigSpec.BooleanValue WIND_TERRAIN_ENABLED;
     public static final ModConfigSpec.DoubleValue WIND_TERRAIN_ROUGHNESS;
     public static final ModConfigSpec.DoubleValue WIND_TERRAIN_EXPOSURE_STRENGTH;
     public static final ModConfigSpec.DoubleValue WIND_TERRAIN_SHELTER_STRENGTH;
+    public static final ModConfigSpec.DoubleValue WIND_TERRAIN_RELIEF_BARRIER_STRENGTH;
+    public static final ModConfigSpec.DoubleValue WIND_TERRAIN_VALLEY_CHANNELING_STRENGTH;
+    public static final ModConfigSpec.DoubleValue WIND_TERRAIN_HILL_EXPOSURE_STRENGTH;
+    public static final ModConfigSpec.DoubleValue WIND_TERRAIN_COASTAL_STRENGTH;
+    public static final ModConfigSpec.DoubleValue WIND_TERRAIN_CANOPY_SHELTER_STRENGTH;
+    public static final ModConfigSpec.IntValue WIND_TERRAIN_RELIEF_SAMPLE_DISTANCE;
 
     // temperature
     public static final ModConfigSpec.DoubleValue TEMPERATURE_EXTRA_LAPSE_RATE;
     public static final ModConfigSpec.ConfigValue<String> TEMPERATURE_SEASON_SOURCE;
+    public static final ModConfigSpec.ConfigValue<String> TEMPERATURE_SEASON_CURVE;
+    public static final ModConfigSpec.DoubleValue TEMPERATURE_SEASONAL_FALLBACK_AMPLITUDE_C;
+    public static final ModConfigSpec.DoubleValue TEMPERATURE_SEASONAL_TROPICAL_SCALE;
     public static final ModConfigSpec.BooleanValue TEMPERATURE_DIURNAL_ENABLED;
 
     // cold sweat
@@ -93,6 +103,9 @@ public final class ClimateSyncConfig {
         INTEGRATION_SIMPLE_CLOUDS = builder
                 .comment("Read Simple Clouds weather-control ownership for diagnostics (never takes over clouds).")
                 .define("simpleClouds", true);
+        INTEGRATION_TWISTERMILL = builder
+                .comment("Redirect Create: Twistermill wind sampling to ClimateSync in cubic (Overworld PA backend stays unchanged).")
+                .define("twistermill", true);
         builder.pop();
 
         builder.push("weather");
@@ -116,34 +129,54 @@ public final class ClimateSyncConfig {
                 .defineInRange("cacheTtlTicks", 20, 1, 1200);
         builder.push("profile");
         WIND_PROFILE_ENABLED = builder
-                .comment("Apply the ClimateSync height profile to the Project Atmosphere surface wind.")
+                .comment("Apply the single ClimateSync height profile to the base wind (never applied twice).")
                 .define("enabled", true);
         WIND_PROFILE_SURFACE_FRACTION = builder
-                .comment("Fraction of the surface wind below floorY (0..1).")
+                .comment("Fraction of the base wind at ground level (height above local surface = 0), 0..1.")
                 .defineInRange("surfaceFraction", 0.35, 0.0, 1.0);
-        WIND_PROFILE_FLOOR_Y = builder
-                .comment("World Y below which the surface fraction applies.")
-                .defineInRange("floorY", 64, -512, 512);
-        WIND_PROFILE_CEILING_Y = builder
-                .comment("World Y at which the wind reaches 100% of the base speed.")
-                .defineInRange("ceilingY", 320, -256, 1024);
-        WIND_SMOOTHING = builder
-                .comment("Exponential smoothing factor between consecutive regional wind refreshes (0 = frozen, 1 = no smoothing).")
-                .defineInRange("smoothing", 0.35, 0.0, 1.0);
+        WIND_PROFILE_HEIGHT_SCALE_BLOCKS = builder
+                .comment("Height above the local surface (blocks) at which the wind reaches 100% of the base speed.",
+                        "Reference frame: y - local surface block Y (not absolute world Y).")
+                .defineInRange("heightScaleBlocks", 256, 8, 2048);
+        WIND_PROFILE_TRANSITION = builder
+                .comment("Shape of the transition between surface and free-atmosphere wind: 'smoothstep', 'linear' or 'logarithmic'.")
+                .defineInList("transition", "smoothstep", List.of("smoothstep", "linear", "logarithmic"));
+        WIND_SMOOTHING_TIME_TICKS = builder
+                .comment("Time constant in game ticks of the exponential wind smoothing between regional forecast refreshes.",
+                        "alpha = 1 - exp(-dt / smoothingTimeTicks) where dt is elapsed game time since the last refresh (0 = instant, no smoothing).")
+                .defineInRange("smoothingTimeTicks", 100, 0, 24000);
         builder.pop();
         builder.push("terrain");
         WIND_TERRAIN_ENABLED = builder
-                .comment("Apply terrain exposure/shelter and roughness to the ClimateSync wind field.")
+                .comment("Apply the ClimateSync local terrain/relief wind model (falls back to sky exposure if relief data is unavailable).")
                 .define("enabled", true);
         WIND_TERRAIN_ROUGHNESS = builder
-                .comment("Terrain roughness multiplier (0 = smooth water/ice, 1 = very rough).")
+                .comment("Surface roughness factor (0 = smooth water/ice, 1 = very rough canopy/rock).")
                 .defineInRange("roughness", 0.35, 0.0, 1.0);
         WIND_TERRAIN_EXPOSURE_STRENGTH = builder
-                .comment("How strongly open sky increases the local wind (0..1).")
+                .comment("How strongly open sky increases the local wind (dimensionless 0..1).")
                 .defineInRange("exposureStrength", 0.15, 0.0, 1.0);
         WIND_TERRAIN_SHELTER_STRENGTH = builder
-                .comment("How strongly blocked sky / terrain shelter reduces the local wind (0..1).")
+                .comment("How strongly blocked sky / local shelter reduces the local wind (dimensionless 0..1).")
                 .defineInRange("shelterStrength", 0.45, 0.0, 1.0);
+        WIND_TERRAIN_RELIEF_BARRIER_STRENGTH = builder
+                .comment("Mountain barrier shelter: how strongly terrain higher upwind reduces the local wind (0..1).")
+                .defineInRange("reliefBarrierStrength", 0.35, 0.0, 1.0);
+        WIND_TERRAIN_VALLEY_CHANNELING_STRENGTH = builder
+                .comment("Valley channeling: speed increase inside local depressions (0..1).")
+                .defineInRange("valleyChannelingStrength", 0.20, 0.0, 1.0);
+        WIND_TERRAIN_HILL_EXPOSURE_STRENGTH = builder
+                .comment("Open elevated terrain (hill/ridge) wind increase (0..1).")
+                .defineInRange("hillExposureStrength", 0.20, 0.0, 1.0);
+        WIND_TERRAIN_COASTAL_STRENGTH = builder
+                .comment("Coastal/water exposure increase near sea level (0..1).")
+                .defineInRange("coastalStrength", 0.20, 0.0, 1.0);
+        WIND_TERRAIN_CANOPY_SHELTER_STRENGTH = builder
+                .comment("Additional shelter under canopy/obstructed sky (0..1).")
+                .defineInRange("canopyShelterStrength", 0.25, 0.0, 1.0);
+        WIND_TERRAIN_RELIEF_SAMPLE_DISTANCE = builder
+                .comment("Distance in blocks sampled upwind/crosswind for the smooth relief model.")
+                .defineInRange("reliefSampleDistance", 48, 16, 256);
         builder.pop();
         builder.pop();
 
@@ -153,8 +186,19 @@ public final class ClimateSyncConfig {
                         "Earth Platform already includes its own altitude lapse rate, so the safe default is 0.0.")
                 .defineInRange("extraLapseRateCPerBlock", 0.0, -0.02, 0.02);
         TEMPERATURE_SEASON_SOURCE = builder
-                .comment("Seasonal source: 'serene_seasons' (single calendar).")
-                .defineInList("seasonSource", "serene_seasons", List.of("serene_seasons"));
+                .comment("Seasonal calendar source: 'serene_seasons' (single Serene Seasons calendar) or 'disabled'.")
+                .defineInList("seasonSource", "serene_seasons", List.of("serene_seasons", "disabled"));
+        TEMPERATURE_SEASON_CURVE = builder
+                .comment("Seasonal temperature curve source: 'auto' (Cold Sweat ranges when installed, else ClimateSync), 'cold_sweat' or 'climatesync'.")
+                .defineInList("seasonCurve", "auto", List.of("auto", "cold_sweat", "climatesync"));
+        TEMPERATURE_SEASONAL_FALLBACK_AMPLITUDE_C = builder
+                .comment("Amplitude in Celsius of ClimateSync's own sinusoidal seasonal curve when Cold Sweat is absent.",
+                        "Default 0.0: no invented seasonal offset unless the user configures one.")
+                .defineInRange("seasonal.fallbackAmplitudeC", 0.0, 0.0, 20.0);
+        TEMPERATURE_SEASONAL_TROPICAL_SCALE = builder
+                .comment("Scale 0..1 applied to the temperate seasonal curve for tropical biomes (Serene Seasons usesTropicalSeasons).",
+                        "Default 0.0: temperate seasonal cooling is not applied in tropical regions.")
+                .defineInRange("seasonal.tropicalScale", 0.0, 0.0, 1.0);
         TEMPERATURE_DIURNAL_ENABLED = builder
                 .comment("Include the Earth Platform diurnal swing in the unified snapshot.")
                 .define("diurnal.enabled", true);
@@ -269,6 +313,10 @@ public final class ClimateSyncConfig {
         return integrationEnabled() && bool(INTEGRATION_SIMPLE_CLOUDS, true);
     }
 
+    public static boolean twistermillEnabled() {
+        return integrationEnabled() && bool(INTEGRATION_TWISTERMILL, true);
+    }
+
     public static boolean useProjectAtmosphereWeather() {
         return projectAtmosphereEnabled() && "project_atmosphere".equalsIgnoreCase(text(WEATHER_PROVIDER, "project_atmosphere"));
     }
@@ -321,16 +369,16 @@ public final class ClimateSyncConfig {
         return number(WIND_PROFILE_SURFACE_FRACTION, 0.35);
     }
 
-    public static int windFloorY() {
-        return integer(WIND_PROFILE_FLOOR_Y, 64);
+    public static int windHeightScaleBlocks() {
+        return integer(WIND_PROFILE_HEIGHT_SCALE_BLOCKS, 256);
     }
 
-    public static int windCeilingY() {
-        return integer(WIND_PROFILE_CEILING_Y, 320);
+    public static String windProfileTransition() {
+        return text(WIND_PROFILE_TRANSITION, "smoothstep");
     }
 
-    public static double windSmoothing() {
-        return number(WIND_SMOOTHING, 0.35);
+    public static int windSmoothingTimeTicks() {
+        return integer(WIND_SMOOTHING_TIME_TICKS, 100);
     }
 
     public static boolean windTerrainEnabled() {
@@ -349,8 +397,52 @@ public final class ClimateSyncConfig {
         return number(WIND_TERRAIN_SHELTER_STRENGTH, 0.45);
     }
 
+    public static double windReliefBarrierStrength() {
+        return number(WIND_TERRAIN_RELIEF_BARRIER_STRENGTH, 0.35);
+    }
+
+    public static double windValleyChannelingStrength() {
+        return number(WIND_TERRAIN_VALLEY_CHANNELING_STRENGTH, 0.20);
+    }
+
+    public static double windHillExposureStrength() {
+        return number(WIND_TERRAIN_HILL_EXPOSURE_STRENGTH, 0.20);
+    }
+
+    public static double windCoastalStrength() {
+        return number(WIND_TERRAIN_COASTAL_STRENGTH, 0.20);
+    }
+
+    public static double windCanopyShelterStrength() {
+        return number(WIND_TERRAIN_CANOPY_SHELTER_STRENGTH, 0.25);
+    }
+
+    public static int windReliefSampleDistance() {
+        return integer(WIND_TERRAIN_RELIEF_SAMPLE_DISTANCE, 48);
+    }
+
     public static double extraLapseRateCPerBlock() {
         return number(TEMPERATURE_EXTRA_LAPSE_RATE, 0.0);
+    }
+
+    public static String seasonSource() {
+        return text(TEMPERATURE_SEASON_SOURCE, "serene_seasons");
+    }
+
+    public static String seasonCurve() {
+        return text(TEMPERATURE_SEASON_CURVE, "auto");
+    }
+
+    public static double seasonalFallbackAmplitudeC() {
+        return number(TEMPERATURE_SEASONAL_FALLBACK_AMPLITUDE_C, 0.0);
+    }
+
+    public static double seasonalTropicalScale() {
+        return number(TEMPERATURE_SEASONAL_TROPICAL_SCALE, 0.0);
+    }
+
+    public static boolean respectSimpleCloudsExternalControl() {
+        return bool(SIMPLE_CLOUDS_RESPECT_EXTERNAL_CONTROL, true);
     }
 
     public static boolean diagProviders() {

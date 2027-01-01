@@ -10,7 +10,9 @@
     "WindsSimSimulationSampleWindMixin",
     "WindsSimSimulationSampleMixin",
     "WindsSimSimulationSampleWindToMixin",
-    "SereneSeasonsTempModifierMixin"
+    "SereneSeasonsTempModifierMixin",
+    "EntityClimateTempModifierMixin",
+    "TwistermillAtmosphereWindProviderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

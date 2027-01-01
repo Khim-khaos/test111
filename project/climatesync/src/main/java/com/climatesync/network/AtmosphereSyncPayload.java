@@ -52,6 +52,19 @@ public record AtmosphereSyncPayload(AtmosphereSnapshot snapshot) implements Cust
         buf.writeByte(s.weatherSource().ordinal());
         buf.writeByte(s.windSource().ordinal());
         writeUtf(buf, s.fallbackReason(), 128);
+        buf.writeByte(s.weatherStatus().ordinal());
+        buf.writeByte(s.windStatus().ordinal());
+        writeUtf(buf, s.weatherOwner(), 64);
+        writeUtf(buf, s.seasonCurveSource(), 32);
+        buf.writeBoolean(s.seasonalTropical());
+        writeUtf(buf, s.geoOrigin(), 64);
+        buf.writeDouble(s.geoConfidence());
+        buf.writeDouble(s.windBaseSpeedMps());
+        buf.writeDouble(s.windHeightFactor());
+        buf.writeDouble(s.windTerrainFactor());
+        buf.writeDouble(s.heightAboveSurface());
+        buf.writeVarInt(s.surfaceY());
+        writeUtf(buf, s.providerDetail(), 128);
     }
 
     private static AtmosphereSyncPayload decode(FriendlyByteBuf buf) {
@@ -80,11 +93,26 @@ public record AtmosphereSyncPayload(AtmosphereSnapshot snapshot) implements Cust
         WeatherSource weatherSource = enumOr(WeatherSource.values(), buf.readUnsignedByte(), WeatherSource.CLIMATESYNC_FALLBACK);
         WindSource windSource = enumOr(WindSource.values(), buf.readUnsignedByte(), WindSource.CLIMATESYNC_LOCAL);
         String reason = readUtf(buf, 128);
+        ProviderStatus weatherStatus = enumOr(ProviderStatus.values(), buf.readUnsignedByte(), ProviderStatus.FALLBACK);
+        ProviderStatus windStatus = enumOr(ProviderStatus.values(), buf.readUnsignedByte(), ProviderStatus.FALLBACK);
+        String weatherOwner = readUtf(buf, 64);
+        String seasonCurveSource = readUtf(buf, 32);
+        boolean seasonalTropical = buf.readBoolean();
+        String geoOrigin = readUtf(buf, 64);
+        double geoConfidence = buf.readDouble();
+        double windBaseSpeed = buf.readDouble();
+        double windHeightFactor = buf.readDouble();
+        double windTerrainFactor = buf.readDouble();
+        double heightAboveSurface = buf.readDouble();
+        int surfaceY = buf.readVarInt();
+        String providerDetail = readUtf(buf, 128);
         AtmosphereSnapshot snapshot = new AtmosphereSnapshot(
                 dimension, pos, tick, latitude, longitude, elevation, baseline, seasonal, diurnal,
                 weatherDelta, airTemperature, humidity, pressure, windX, windZ, windVertical,
                 windGust, cloud, precipitation, precipitationType, storm, status, weatherSource,
-                windSource, reason);
+                windSource, reason, weatherStatus, windStatus, weatherOwner, seasonCurveSource,
+                seasonalTropical, geoOrigin, geoConfidence, windBaseSpeed, windHeightFactor,
+                windTerrainFactor, heightAboveSurface, surfaceY, providerDetail);
         return new AtmosphereSyncPayload(snapshot);
     }
 

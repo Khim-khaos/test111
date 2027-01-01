@@ -28,6 +28,14 @@ public final class ColdSweatSeasonBridge {
     }
 
     /**
+     * Cold Sweat's configured seasonal ranges are only meaningful when Cold Sweat and its Serene
+     * Seasons compatibility are installed.
+     */
+    public static boolean isAvailable() {
+        return CompatState.hasColdSweatSeasons();
+    }
+
+    /**
      * @return the seasonal temperature offset in Celsius, or {@code 0.0} when the dimension is
      *         not whitelisted by Serene Seasons or the season data is unavailable
      */

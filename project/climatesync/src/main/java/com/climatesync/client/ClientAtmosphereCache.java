@@ -52,7 +52,9 @@ public final class ClientAtmosphereCache {
     public static AtmosphereSnapshot placeholder(String dimension) {
         return new AtmosphereSnapshot(dimension, net.minecraft.core.BlockPos.ZERO, 0L, 0.0, 0.0, 0.0,
                 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1013.25, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                com.climatesync.atmosphere.PrecipitationType.NONE, 0.0, ProviderStatus.UNAVAILABLE,
-                WeatherSource.CLIMATESYNC_FALLBACK, WindSource.CLIMATESYNC_LOCAL, "no_snapshot_received");
+                com.climatesync.atmosphere.PrecipitationType.NONE, 0.0, ProviderStatus.UNSUPPORTED,
+                WeatherSource.CLIMATESYNC_FALLBACK, WindSource.CLIMATESYNC_LOCAL, "no_snapshot_received",
+                ProviderStatus.UNSUPPORTED, ProviderStatus.UNSUPPORTED, "unknown", "none", false,
+                "unavailable", 0.0, 0.0, 1.0, 1.0, 0.0, Integer.MIN_VALUE, "no_snapshot_received");
     }
 }
