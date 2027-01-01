@@ -1,6 +1,6 @@
 package com.climatesync;
 
-import java.util.List;
+import java.util.Arrays;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -111,7 +111,7 @@ public final class ClimateSyncConfig {
         builder.push("weather");
         WEATHER_PROVIDER = builder
                 .comment("Weather provider for cubic: 'project_atmosphere' or 'climatesync_fallback'.")
-                .defineInList("provider", "project_atmosphere", List.of("project_atmosphere", "climatesync_fallback"));
+                .defineInList("provider", "project_atmosphere", Arrays.asList("project_atmosphere", "climatesync_fallback"));
         WEATHER_CACHE_TTL_TICKS = builder
                 .comment("Maximum age in game ticks of a cached AtmosphereSnapshot weather cell (20 ticks = 1 s).")
                 .defineInRange("cacheTtlTicks", 40, 1, 1200);
@@ -123,7 +123,7 @@ public final class ClimateSyncConfig {
         builder.push("wind");
         WIND_PROVIDER = builder
                 .comment("Wind provider for cubic: 'project_atmosphere' or 'climatesync_local'.")
-                .defineInList("provider", "project_atmosphere", List.of("project_atmosphere", "climatesync_local"));
+                .defineInList("provider", "project_atmosphere", Arrays.asList("project_atmosphere", "climatesync_local"));
         WIND_CACHE_TTL_TICKS = builder
                 .comment("Maximum age in game ticks of a cached regional base wind.")
                 .defineInRange("cacheTtlTicks", 20, 1, 1200);
@@ -140,7 +140,7 @@ public final class ClimateSyncConfig {
                 .defineInRange("heightScaleBlocks", 256, 8, 2048);
         WIND_PROFILE_TRANSITION = builder
                 .comment("Shape of the transition between surface and free-atmosphere wind: 'smoothstep', 'linear' or 'logarithmic'.")
-                .defineInList("transition", "smoothstep", List.of("smoothstep", "linear", "logarithmic"));
+                .defineInList("transition", "smoothstep", Arrays.asList("smoothstep", "linear", "logarithmic"));
         WIND_SMOOTHING_TIME_TICKS = builder
                 .comment("Time constant in game ticks of the exponential wind smoothing between regional forecast refreshes.",
                         "alpha = 1 - exp(-dt / smoothingTimeTicks) where dt is elapsed game time since the last refresh (0 = instant, no smoothing).")
@@ -187,10 +187,10 @@ public final class ClimateSyncConfig {
                 .defineInRange("extraLapseRateCPerBlock", 0.0, -0.02, 0.02);
         TEMPERATURE_SEASON_SOURCE = builder
                 .comment("Seasonal calendar source: 'serene_seasons' (single Serene Seasons calendar) or 'disabled'.")
-                .defineInList("seasonSource", "serene_seasons", List.of("serene_seasons", "disabled"));
+                .defineInList("seasonSource", "serene_seasons", Arrays.asList("serene_seasons", "disabled"));
         TEMPERATURE_SEASON_CURVE = builder
                 .comment("Seasonal temperature curve source: 'auto' (Cold Sweat ranges when installed, else ClimateSync), 'cold_sweat' or 'climatesync'.")
-                .defineInList("seasonCurve", "auto", List.of("auto", "cold_sweat", "climatesync"));
+                .defineInList("seasonCurve", "auto", Arrays.asList("auto", "cold_sweat", "climatesync"));
         TEMPERATURE_SEASONAL_FALLBACK_AMPLITUDE_C = builder
                 .comment("Amplitude in Celsius of ClimateSync's own sinusoidal seasonal curve when Cold Sweat is absent.",
                         "Default 0.0: no invented seasonal offset unless the user configures one.")
