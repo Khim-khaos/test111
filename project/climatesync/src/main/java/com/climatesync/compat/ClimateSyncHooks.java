@@ -21,6 +21,15 @@ public final class ClimateSyncHooks {
     private static final AtomicLong ALT_SERVER_REPLACED = new AtomicLong();
     private static final AtomicLong ALT_SERVER_ORIGINAL = new AtomicLong();
     private static final AtomicLong ALT_CLIENT_ORIGINAL = new AtomicLong();
+    private static final AtomicLong SAMPLE_WIND_SERVER_REPLACED = new AtomicLong();
+    private static final AtomicLong SAMPLE_WIND_SERVER_ORIGINAL = new AtomicLong();
+    private static final AtomicLong SAMPLE_WIND_CLIENT_ORIGINAL = new AtomicLong();
+    private static final AtomicLong SAMPLE_TEMP_SERVER_REPLACED = new AtomicLong();
+    private static final AtomicLong SAMPLE_TEMP_SERVER_ORIGINAL = new AtomicLong();
+    private static final AtomicLong SAMPLE_TEMP_CLIENT_ORIGINAL = new AtomicLong();
+    private static final AtomicLong WIND_TO_SERVER_REPLACED = new AtomicLong();
+    private static final AtomicLong WIND_TO_SERVER_ORIGINAL = new AtomicLong();
+    private static final AtomicLong WIND_TO_CLIENT_ORIGINAL = new AtomicLong();
     private static volatile boolean lastWithSeasonSeen;
     private static volatile boolean lastWithSeason;
 
@@ -153,5 +162,85 @@ public final class ClimateSyncHooks {
     /** @return the {@code withSeason} flag of the most recent cubic {@code airC} call */
     public static boolean lastWithSeason() {
         return lastWithSeason;
+    }
+
+    // --- Wind / sample counters (diagnostics only) ---
+
+    /** Records that the {@code sample} wind redirect ran for a cubic level. */
+    public static void noteSampleWind(Level level, boolean replaced) {
+        if (level == null || !isCubic(level)) {
+            return;
+        }
+        if (level.isClientSide) {
+            SAMPLE_WIND_CLIENT_ORIGINAL.incrementAndGet();
+        } else if (replaced) {
+            SAMPLE_WIND_SERVER_REPLACED.incrementAndGet();
+        } else {
+            SAMPLE_WIND_SERVER_ORIGINAL.incrementAndGet();
+        }
+    }
+
+    /** Records that the {@code sample} temperature redirect ran for a cubic level. */
+    public static void noteSampleTemperature(Level level, boolean replaced) {
+        if (level == null || !isCubic(level)) {
+            return;
+        }
+        if (level.isClientSide) {
+            SAMPLE_TEMP_CLIENT_ORIGINAL.incrementAndGet();
+        } else if (replaced) {
+            SAMPLE_TEMP_SERVER_REPLACED.incrementAndGet();
+        } else {
+            SAMPLE_TEMP_SERVER_ORIGINAL.incrementAndGet();
+        }
+    }
+
+    /** Records that the {@code sampleWindTo} redirect ran for a cubic level. */
+    public static void noteWindTo(Level level, boolean replaced) {
+        if (level == null || !isCubic(level)) {
+            return;
+        }
+        if (level.isClientSide) {
+            WIND_TO_CLIENT_ORIGINAL.incrementAndGet();
+        } else if (replaced) {
+            WIND_TO_SERVER_REPLACED.incrementAndGet();
+        } else {
+            WIND_TO_SERVER_ORIGINAL.incrementAndGet();
+        }
+    }
+
+    public static long sampleWindServerReplaced() {
+        return SAMPLE_WIND_SERVER_REPLACED.get();
+    }
+
+    public static long sampleWindServerOriginal() {
+        return SAMPLE_WIND_SERVER_ORIGINAL.get();
+    }
+
+    public static long sampleWindClientOriginal() {
+        return SAMPLE_WIND_CLIENT_ORIGINAL.get();
+    }
+
+    public static long sampleTemperatureServerReplaced() {
+        return SAMPLE_TEMP_SERVER_REPLACED.get();
+    }
+
+    public static long sampleTemperatureServerOriginal() {
+        return SAMPLE_TEMP_SERVER_ORIGINAL.get();
+    }
+
+    public static long sampleTemperatureClientOriginal() {
+        return SAMPLE_TEMP_CLIENT_ORIGINAL.get();
+    }
+
+    public static long windToServerReplaced() {
+        return WIND_TO_SERVER_REPLACED.get();
+    }
+
+    public static long windToServerOriginal() {
+        return WIND_TO_SERVER_ORIGINAL.get();
+    }
+
+    public static long windToClientOriginal() {
+        return WIND_TO_CLIENT_ORIGINAL.get();
     }
 }

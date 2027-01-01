@@ -7,7 +7,10 @@
     "BiomeTempModifierMixin",
     "EarthTemperatureMixin",
     "ClimateTempModifierMixin",
-    "WindsSimSimulationSampleWindMixin"
+    "WindsSimSimulationSampleWindMixin",
+    "WindsSimSimulationSampleMixin",
+    "WindsSimSimulationSampleWindToMixin",
+    "SereneSeasonsTempModifierMixin"
   ],
   "injectors": {
     "defaultRequire": 1

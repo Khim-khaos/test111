@@ -16,6 +16,10 @@ public final class CompatState {
     private static final boolean ATMOSPHERICS = isLoaded("aeronauticswinds");
     private static final boolean COLD_SWEAT = isLoaded("cold_sweat");
     private static final boolean SERENE_SEASONS = isLoaded("sereneseasons");
+    private static final boolean PROJECT_ATMOSPHERE = isLoaded("projectatmosphere");
+    private static final boolean TWISTERMILL = isLoaded("twistermill");
+    private static final boolean SIMPLE_CLOUDS = isLoaded("simpleclouds");
+    private static final boolean COLD_SWEAT_ALTITUDE = isLoaded("coldsweat_altitude");
 
     private CompatState() {
     }
@@ -48,5 +52,36 @@ public final class CompatState {
     /** Cold Sweat only applies its Serene Seasons modifier when both mods are present. */
     public static boolean hasColdSweatSeasons() {
         return COLD_SWEAT && SERENE_SEASONS;
+    }
+
+    public static boolean hasProjectAtmosphere() {
+        return PROJECT_ATMOSPHERE;
+    }
+
+    public static boolean hasTwistermill() {
+        return TWISTERMILL;
+    }
+
+    public static boolean hasSimpleClouds() {
+        return SIMPLE_CLOUDS;
+    }
+
+    public static boolean hasColdSweatAltitude() {
+        return COLD_SWEAT_ALTITUDE;
+    }
+
+    /** Safe version string of an optional mod for diagnostics, or {@code "absent"}. */
+    public static String versionOf(String modId) {
+        try {
+            ModList list = ModList.get();
+            if (list == null) {
+                return "unknown";
+            }
+            return list.getModContainerById(modId)
+                    .map(container -> container.getModInfo().getVersion().toString())
+                    .orElse("absent");
+        } catch (Throwable ignored) {
+            return "unknown";
+        }
     }
 }

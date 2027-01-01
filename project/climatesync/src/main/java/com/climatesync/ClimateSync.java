@@ -1,6 +1,7 @@
 package com.climatesync;
 
 import com.climatesync.compat.CompatState;
+import com.climatesync.compat.coldsweat.ColdSweatModifierRegistration;
 import com.climatesync.diagnostics.ClimateDiagnostics;
 import com.mojang.logging.LogUtils;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -34,6 +35,12 @@ public class ClimateSync {
         diagnosticsRegistered = CompatState.hasEarthPlatform() && CompatState.hasAtmospherics();
         if (diagnosticsRegistered) {
             NeoForge.EVENT_BUS.register(ClimateDiagnostics.class);
+        }
+
+        // Cold Sweat is optional: the modifier registration class references Cold Sweat API
+        // classes, so it is only loaded when Cold Sweat is actually present.
+        if (CompatState.hasColdSweat()) {
+            ColdSweatModifierRegistration.register();
         }
 
         // Config values are only readable after FML has loaded the config file, so the one-time

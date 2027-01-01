@@ -1,6 +1,11 @@
 package com.climatesync.compat;
 
+import io.earthplatform.geography.GeoPoint;
+import io.earthplatform.minecraft.cubic.CubeWorld;
+import io.earthplatform.minecraft.cubic.CubicLevel;
+import io.earthplatform.minecraft.cubic.ServerCubeWorld;
 import io.earthplatform.minecraft.cubic.compat.EarthTemperature;
+import io.earthplatform.minecraft.cubic.earth.EarthGenerator;
 import net.minecraft.world.level.Level;
 
 /**
@@ -48,5 +53,57 @@ public final class EarthPlatformBridge {
     public static double diurnalDeltaC(double celsius, long dayTime, boolean precipitation) {
         double withDiurnal = EarthTemperature.coldSweatDiurnal(celsius, dayTime, precipitation) * CELSIUS_PER_MC;
         return withDiurnal - celsius;
+    }
+
+    /** Geographic position and terrain elevation reported by Earth Platform. */
+    public record GeoInfo(double latitude, double longitude, double elevationMeters) {
+    }
+
+    /**
+     * Real geographic data of a cubic column: latitude/longitude from the Earth Platform
+     * projection and the terrain elevation in metres.
+     *
+     * @return the geography, or {@code null} when no Earth Platform generator backs this level
+     *         (including the client, where the generator is not available)
+     */
+    public static GeoInfo geography(Level level, int x, int z) {
+        if (level == null) {
+            return null;
+        }
+        CubeWorld cubeWorld = CubicLevel.of(level);
+        if (!(cubeWorld instanceof ServerCubeWorld serverWorld)) {
+            return null;
+        }
+        if (!(serverWorld.generator() instanceof EarthGenerator earth)) {
+            return null;
+        }
+        GeoPoint point = earth.grid().tryGeographic(x + 0.5, z + 0.5);
+        if (point == null) {
+            return null;
+        }
+        double elevation = earth.roughMetres(x + 0.5, z + 0.5);
+        if (!Double.isFinite(elevation)) {
+            elevation = 0.0;
+        }
+        return new GeoInfo(point.latitude(), point.longitude(), elevation);
+    }
+
+    /**
+     * Surface elevation in metres, used by the terrain wind model. Falls back to the world
+     * height map when Earth Platform geography is not available.
+     */
+    public static double surfaceElevation(Level level, int x, int z) {
+        GeoInfo info = geography(level, x, z);
+        if (info != null) {
+            return info.elevationMeters();
+        }
+        if (level == null) {
+            return 0.0;
+        }
+        try {
+            return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        } catch (Throwable ignored) {
+            return 0.0;
+        }
     }
 }

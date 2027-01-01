@@ -104,6 +104,7 @@ public final class ClimateDiagnostics {
                 }
                 LAST_LOG_TICK.put(player.getUUID(), now);
                 logPlayer(level, player);
+                AtmosphereDiagnostics.log(level, player);
             }
         }
     }

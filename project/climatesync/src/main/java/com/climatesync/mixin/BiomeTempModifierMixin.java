@@ -4,6 +4,7 @@ import com.climatesync.compat.ClimateSyncHooks;
 import com.climatesync.compat.CompatState;
 import com.climatesync.compat.DiurnalReference;
 import com.climatesync.compat.DiurnalSyncContext;
+import com.climatesync.compat.coldsweat.ClimateSyncTempModifier;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.momosoftworks.coldsweat.api.util.Temperature;
@@ -39,6 +40,12 @@ public abstract class BiomeTempModifierMixin {
     )
     private Function<Double, Double> climatesync$withCentralPrecipitation(
             LivingEntity entity, Temperature.Trait trait, Operation<Function<Double, Double>> original) {
+        if (ClimateSyncTempModifier.isActive(entity, trait)) {
+            // ClimateSyncTempModifier now owns the external temperature (Earth Platform base,
+            // shared diurnal swing, Serene Seasons offset and Cold Sweat datapack overrides).
+            // The biome modifier must not add a second external temperature.
+            return temp -> temp;
+        }
         boolean pushed = false;
         Boolean previous = null;
         if (entity != null && trait == Temperature.Trait.WORLD
