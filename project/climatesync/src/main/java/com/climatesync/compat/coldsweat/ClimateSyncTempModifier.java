@@ -19,6 +19,7 @@ import com.momosoftworks.coldsweat.util.math.CSMath;
 import com.momosoftworks.coldsweat.util.world.WorldHelper;
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -79,15 +80,84 @@ public class ClimateSyncTempModifier extends TempModifier {
     private static final double CS_DAY_DIVISOR = 3819.7186342054883;
 
     /**
+     * Last {@link ExternalTemperature} produced by a real {@link #calculate} call on the current
+     * thread. Diagnostics read this snapshot instead of re-running {@code computeExternal}, so no
+     * extra computation, cache pollution or statistics are introduced.
+     */
+    private static final ThreadLocal<ExternalTemperature> LAST_EXTERNAL = new ThreadLocal<>();
+
+    /**
+     * @return the most recent {@link ExternalTemperature} computed by {@link #calculate} on this
+     *         thread, or {@code null} when none was computed yet (diagnostics only; never used
+     *         for temperature decisions)
+     */
+    public static ExternalTemperature lastExternal() {
+        return LAST_EXTERNAL.get();
+    }
+
+    /**
+     * Source branch that produced {@link #valueMc()} in {@link #computeExternal}.
+     * <p>
+     * {@link #STRUCTURE_ABSOLUTE} — {@code STRUCTURE_TEMPS} absolute override (no base added);
+     * {@link #DIMENSION_OVERRIDE} — {@code DIMENSION_TEMPS} additive daily blend only;
+     * {@link #GRID} — spatial sample average over the unified snapshot plus Cold Sweat
+     * biome/offset semantics.
+     */
+    public enum ExternalSource {
+        STRUCTURE_ABSOLUTE,
+        DIMENSION_OVERRIDE,
+        GRID
+    }
+
+    /**
+     * One biome entry aggregated over the GRID branch (biome id, Cold Sweat {@code BIOME_TEMPS}
+     * min/max in MC, and how many samples used it).
+     *
+     * @param biomeId        biome registry id, or {@code <unmapped>} when the holder has no key
+     * @param minMc          {@code BIOME_TEMPS} min in MC, or {@code NaN} when the biome has no
+     *                       entry (EP baseline branch)
+     * @param maxMc          {@code BIOME_TEMPS} max in MC, or {@code NaN}
+     * @param biomeOverride  {@code true} when this biome used the {@code BIOME_TEMPS} branch
+     * @param sampleCount    number of grid samples that contributed to this entry
+     */
+    public record BiomeEntry(String biomeId, double minMc, double maxMc, boolean biomeOverride, int sampleCount) {
+    }
+
+    /**
      * External WORLD temperature computed from the unified model, in Cold Sweat units (MC).
+     * <p>
+     * All fields beyond {@code valueMc}/{@code absolute}/{@code dimensionOverride} are
+     * diagnostics only; they are accumulated inside the existing computation and never change
+     * the returned temperature.
      *
      * @param valueMc            value in MC units (absolute, dimension-override additive, or additive)
      * @param absolute           {@code true} for an absolute structure temperature override
      * @param dimensionOverride  {@code true} when {@code DIMENSION_TEMPS} replaced the base temperature
-     * @param averageBaseC       average Earth Platform base in Celsius (diagnostics)
+     * @param averageBaseC       average effective base in Celsius (diagnostics)
      * @param averageDiurnalC    average diurnal swing in Celsius (diagnostics)
      * @param averageSeasonalC   average seasonal offset in Celsius (diagnostics)
      * @param averageWeatherC    average weather delta in Celsius (diagnostics)
+     * @param samples            requested sample count
+     * @param validSamples       samples that contributed to the average
+     * @param engineCacheHits    snapshot cache hits during this computation
+     * @param engineComputedSnapshots snapshots computed during this computation
+     * @param source             branch that produced {@code valueMc}
+     * @param structureOverrideUsed  {@code true} when {@code STRUCTURE_TEMPS} matched
+     * @param dimensionOverrideUsed  {@code true} when {@code DIMENSION_TEMPS} matched
+     * @param structureOffsetMc  structure offset in MC (added to the grid average)
+     * @param dimensionOffsetMc  dimension offset in MC (added to the grid average)
+     * @param biomeOverrideSamples  grid samples that used the {@code BIOME_TEMPS} branch
+     * @param epBaselineSamples     grid samples that used the EP baseline branch
+     * @param skippedUnderground     skipped samples: underground biome
+     * @param skippedUnmapped         skipped samples: biome without a registry key
+     * @param skippedDisabled          skipped samples: {@code BIOME_TEMPS} disabled entry
+     * @param skippedNoSnapshot          skipped samples: missing/non-finite snapshot
+     * @param skippedNonFinite              skipped samples: non-finite computed sample
+     * @param averageSnapshotAirC          average {@code snapshot.airTemperatureC()} over valid samples
+     * @param averageBiomeRangeC            average {@code BIOME_TEMPS} blended range in Celsius
+     * @param averageBiomeOffsetC           average {@code BIOME_OFFSETS} blended offset in Celsius
+     * @param totalBeforeOffsetsMc          grid average before structure/dimension offsets
+     * @param biomeEntries                  aggregated biome entries (id, min/max, override flag, count)
      */
     public record ExternalTemperature(
             double valueMc,
@@ -100,7 +170,31 @@ public class ClimateSyncTempModifier extends TempModifier {
             int samples,
             int validSamples,
             long engineCacheHits,
-            long engineComputedSnapshots) {
+            long engineComputedSnapshots,
+            ExternalSource source,
+            boolean structureOverrideUsed,
+            boolean dimensionOverrideUsed,
+            double structureOffsetMc,
+            double dimensionOffsetMc,
+            int biomeOverrideSamples,
+            int epBaselineSamples,
+            int skippedUnderground,
+            int skippedUnmapped,
+            int skippedDisabled,
+            int skippedNoSnapshot,
+            int skippedNonFinite,
+            double averageSnapshotAirC,
+            double averageBiomeRangeC,
+            double averageBiomeOffsetC,
+            double totalBeforeOffsetsMc,
+            List<BiomeEntry> biomeEntries) {
+
+        /**
+         * @return {@code valueMc} converted to Celsius (1 MC = 25 C)
+         */
+        public double valueC() {
+            return valueMc * CELSIUS_PER_MC;
+        }
     }
 
     /**
@@ -155,6 +249,7 @@ public class ClimateSyncTempModifier extends TempModifier {
         try {
             ServerLevel level = (ServerLevel) entity.level();
             ExternalTemperature external = computeExternal(level, entity);
+            LAST_EXTERNAL.set(external);
             if (external == null || !Double.isFinite(external.valueMc())) {
                 return temp -> temp;
             }
@@ -182,13 +277,22 @@ public class ClimateSyncTempModifier extends TempModifier {
         if (!isUnifiedWorldTemperatureEnabled(level) || entityBlockPos == null) {
             return null;
         }
+        ExternalTemperature result = computeExternalInternal(level, entityBlockPos);
+        LAST_EXTERNAL.set(result);
+        return result;
+    }
+
+    private static ExternalTemperature computeExternalInternal(ServerLevel level, BlockPos entityBlockPos) {
         BlockPos entPos = WorldHelper.sublevelToWorld(level, entityBlockPos);
         double timeMultiplier = WorldHelper.getTimeMultiplier(level);
 
         Pair<Double, Double> structureTemp = BiomeTempModifier.getStructureTemp(level, entPos);
         if (structureTemp.getFirst() != null) {
             return new ExternalTemperature(structureTemp.getFirst(), true, false,
-                    0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0);
+                    0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0,
+                    ExternalSource.STRUCTURE_ABSOLUTE, true, false,
+                    0.0, 0.0, 0, 0, 0, 0, 0, 0, 0,
+                    Double.NaN, Double.NaN, Double.NaN, 0.0, List.of());
         }
 
         DimensionTempData dimTempOverride = ConfigSettings.DIMENSION_TEMPS.get(level.registryAccess())
@@ -198,7 +302,10 @@ public class ClimateSyncTempModifier extends TempModifier {
             double blend = CSMath.blend(dimTempOverride.getMinTemp(), dimTempOverride.getMaxTemp(),
                     timeMultiplier, -1.0, 1.0);
             return new ExternalTemperature(blend, false, true,
-                    0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0);
+                    0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0,
+                    ExternalSource.DIMENSION_OVERRIDE, false, true,
+                    0.0, 0.0, 0, 0, 0, 0, 0, 0, 0,
+                    Double.NaN, Double.NaN, Double.NaN, 0.0, List.of());
         }
 
         DimensionTempData dimTempOffset = ConfigSettings.DIMENSION_OFFSETS.get(level.registryAccess())
@@ -229,7 +336,10 @@ public class ClimateSyncTempModifier extends TempModifier {
         Pair<Double, Double> structureTemp = BiomeTempModifier.getStructureTemp(level, entPos);
         if (structureTemp.getFirst() != null) {
             return new ExternalTemperature(structureTemp.getFirst(), true, false,
-                    0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0);
+                    0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0,
+                    ExternalSource.STRUCTURE_ABSOLUTE, true, false,
+                    0.0, 0.0, 0, 0, 0, 0, 0, 0, 0,
+                    Double.NaN, Double.NaN, Double.NaN, 0.0, List.of());
         }
         DimensionTempData dimTempOverride = ConfigSettings.DIMENSION_TEMPS.get(level.registryAccess())
                 .get(level.dimensionTypeRegistration());
@@ -237,7 +347,10 @@ public class ClimateSyncTempModifier extends TempModifier {
             double blend = CSMath.blend(dimTempOverride.getMinTemp(), dimTempOverride.getMaxTemp(),
                     timeMultiplier, -1.0, 1.0);
             return new ExternalTemperature(blend, false, true,
-                    0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0);
+                    0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0,
+                    ExternalSource.DIMENSION_OVERRIDE, false, true,
+                    0.0, 0.0, 0, 0, 0, 0, 0, 0, 0,
+                    Double.NaN, Double.NaN, Double.NaN, 0.0, List.of());
         }
         DimensionTempData dimTempOffset = ConfigSettings.DIMENSION_OFFSETS.get(level.registryAccess())
                 .get(level.dimensionTypeRegistration());
@@ -268,17 +381,37 @@ public class ClimateSyncTempModifier extends TempModifier {
         double sumSeasonalC = 0.0;
         double sumWeatherC = 0.0;
         int valid = 0;
+        // Diagnostics accumulators (read-only; they never change the computed temperature).
+        int biomeOverrideSamples = 0;
+        int epBaselineSamples = 0;
+        int skippedUnderground = 0;
+        int skippedUnmapped = 0;
+        int skippedDisabled = 0;
+        int skippedNoSnapshot = 0;
+        int skippedNonFinite = 0;
+        double sumSnapshotAirC = 0.0;
+        double sumBiomeRangeC = 0.0;
+        double sumBiomeOffsetC = 0.0;
+        java.util.Map<String, BiomeEntry> biomeEntries = new java.util.LinkedHashMap<>();
         for (BlockPos blockPos : grid) {
             Holder<Biome> holder = level.getBiomeManager().getBiome(blockPos);
-            if (holder.is(Tags.Biomes.IS_UNDERGROUND) || holder.unwrapKey().isEmpty()) {
+            if (holder.is(Tags.Biomes.IS_UNDERGROUND)) {
+                skippedUnderground++;
                 continue;
             }
+            if (holder.unwrapKey().isEmpty()) {
+                skippedUnmapped++;
+                continue;
+            }
+            ResourceLocation biomeId = holder.unwrapKey().get().location();
             BiomeTempData biomeTempData = ConfigSettings.BIOME_TEMPS.get(level.registryAccess()).get(holder);
             if (biomeTempData != null && biomeTempData.isDisabled()) {
+                skippedDisabled++;
                 continue;
             }
             AtmosphereSnapshot snapshot = AtmosphereEngine.getSnapshot(level, blockPos);
             if (snapshot == null || !Double.isFinite(snapshot.airTemperatureC())) {
+                skippedNoSnapshot++;
                 continue;
             }
             BiomeTempData offsetData = ConfigSettings.BIOME_OFFSETS.get(level.registryAccess()).get(holder);
@@ -291,6 +424,7 @@ public class ClimateSyncTempModifier extends TempModifier {
             double seasonC = snapshot.seasonalDeltaC();
             double weatherC = snapshot.weatherTemperatureDeltaC();
             double sampleMc;
+            double biomeRangeC = Double.NaN;
             if (biomeTempData != null) {
                 // Datapack custom daily range: replaces base + diurnal for this biome, while
                 // season and weather still come from the unified snapshot.
@@ -299,6 +433,8 @@ public class ClimateSyncTempModifier extends TempModifier {
                 baseC = rangeMc * CELSIUS_PER_MC;
                 diurnalC = 0.0;
                 sampleMc = rangeMc + offsetMc + (seasonC + weatherC) / CELSIUS_PER_MC;
+                biomeRangeC = rangeMc * CELSIUS_PER_MC;
+                biomeOverrideSamples++;
             } else {
                 baseC = snapshot.baselineTemperatureC();
                 // Canonical central wet/dry reference for every sample (matches AW's central
@@ -307,8 +443,10 @@ public class ClimateSyncTempModifier extends TempModifier {
                         ? AtmosphereEngine.diurnalDeltaC(level, baseC, centralWet)
                         : snapshot.diurnalDeltaC();
                 sampleMc = (baseC + diurnalC + seasonC + weatherC) / CELSIUS_PER_MC + offsetMc;
+                epBaselineSamples++;
             }
             if (!Double.isFinite(sampleMc)) {
+                skippedNonFinite++;
                 continue;
             }
             sumMc += sampleMc;
@@ -316,6 +454,18 @@ public class ClimateSyncTempModifier extends TempModifier {
             sumDiurnalC += diurnalC;
             sumSeasonalC += seasonC;
             sumWeatherC += weatherC;
+            sumSnapshotAirC += snapshot.airTemperatureC();
+            if (!Double.isNaN(biomeRangeC)) {
+                sumBiomeRangeC += biomeRangeC;
+            }
+            sumBiomeOffsetC += offsetMc * CELSIUS_PER_MC;
+            biomeEntries.merge(biomeId.toString(),
+                    new BiomeEntry(biomeId.toString(),
+                            biomeTempData != null ? biomeTempData.getMinTemp() : Double.NaN,
+                            biomeTempData != null ? biomeTempData.getMaxTemp() : Double.NaN,
+                            biomeTempData != null, 1),
+                    (a, b) -> new BiomeEntry(a.biomeId(), a.minMc(), a.maxMc(), a.biomeOverride(),
+                            a.sampleCount() + 1));
             valid++;
         }
         double worldMc;
@@ -324,6 +474,7 @@ public class ClimateSyncTempModifier extends TempModifier {
         } else {
             worldMc = sumMc / valid;
         }
+        double totalBeforeOffsetsMc = worldMc;
         worldMc += structureOffsetMc;
         double totalMc = worldMc + dimOffsetMc;
         double denom = valid == 0 ? 1.0 : valid;
@@ -338,6 +489,23 @@ public class ClimateSyncTempModifier extends TempModifier {
                 samples,
                 valid,
                 AtmosphereEngine.snapshotCacheHits() - hitsBefore,
-                AtmosphereEngine.snapshotsComputed() - computedBefore);
+                AtmosphereEngine.snapshotsComputed() - computedBefore,
+                ExternalSource.GRID,
+                false,
+                false,
+                structureOffsetMc,
+                dimOffsetMc,
+                biomeOverrideSamples,
+                epBaselineSamples,
+                skippedUnderground,
+                skippedUnmapped,
+                skippedDisabled,
+                skippedNoSnapshot,
+                skippedNonFinite,
+                valid == 0 ? Double.NaN : sumSnapshotAirC / denom,
+                valid == 0 ? Double.NaN : sumBiomeRangeC / denom,
+                valid == 0 ? Double.NaN : sumBiomeOffsetC / denom,
+                totalBeforeOffsetsMc,
+                List.copyOf(biomeEntries.values()));
     }
 }

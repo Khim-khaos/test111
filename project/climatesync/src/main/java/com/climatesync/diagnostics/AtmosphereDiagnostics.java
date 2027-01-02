@@ -11,6 +11,7 @@ import com.climatesync.compat.CompatState;
 import com.climatesync.compat.SeasonBridge;
 import com.climatesync.compat.SimpleCloudsBridge;
 import com.climatesync.compat.TwistermillBridge;
+import com.climatesync.compat.coldsweat.ClimateSyncTempModifier;
 import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
 import java.util.List;
 import java.util.Locale;
@@ -135,6 +136,7 @@ public final class AtmosphereDiagnostics {
                     out.append(" rawWorldC=").append(Double.isNaN(raw) ? "n/a" : fmt(raw))
                             .append(" modifiers=").append(worldModifiers.size())
                             .append(" modifierBreakdown=").append(ColdSweatBridge.modifierBreakdown(worldModifiers));
+                    appendExternalSummary(out);
                 } catch (Throwable ignored) {
                     out.append(" cs=error");
                 }
@@ -189,5 +191,48 @@ public final class AtmosphereDiagnostics {
 
     private static String fmt(double value) {
         return String.format(Locale.ROOT, "%.3f", value);
+    }
+
+    /**
+     * Appends the {@code climate_sync} external-temperature source summary to the coldsweat
+     * section. Reads the snapshot of the last real {@code computeExternal} computation recorded
+     * by {@link ClimateSyncTempModifier}; never re-runs the computation, so no extra cache
+     * pollution or statistics are introduced.
+     */
+    private static void appendExternalSummary(StringBuilder out) {
+        ClimateSyncTempModifier.ExternalTemperature external = ClimateSyncTempModifier.lastExternal();
+        if (external == null) {
+            out.append(" externalSource=none");
+            return;
+        }
+        out.append(" externalSource=").append(external.source())
+                .append(" externalValueC=").append(fmt(external.valueC()))
+                .append(" absolute=").append(external.absolute())
+                .append(" dimensionOverride=").append(external.dimensionOverride())
+                .append(" gridSamples=").append(external.validSamples()).append("/").append(external.samples())
+                .append(" epSamples=").append(external.epBaselineSamples())
+                .append(" biomeOverrideSamples=").append(external.biomeOverrideSamples())
+                .append(" gridSnapshotAverageC=").append(fmt(external.averageSnapshotAirC()))
+                .append(" gridEffectiveBaseC=").append(fmt(external.averageBaseC()))
+                .append(" gridDiurnalC=").append(fmt(external.averageDiurnalC()))
+                .append(" gridSeasonC=").append(fmt(external.averageSeasonalC()))
+                .append(" gridWeatherC=").append(fmt(external.averageWeatherC()))
+                .append(" biomeRangeC=").append(fmt(external.averageBiomeRangeC()))
+                .append(" biomeOffsetC=").append(fmt(external.averageBiomeOffsetC()))
+                .append(" structureOffsetC=").append(fmt(external.structureOffsetMc() * ClimateSyncTempModifier.CELSIUS_PER_MC))
+                .append(" dimensionOffsetC=").append(fmt(external.dimensionOffsetMc() * ClimateSyncTempModifier.CELSIUS_PER_MC))
+                .append(" totalBeforeOffsetsC=").append(fmt(external.totalBeforeOffsetsMc() * ClimateSyncTempModifier.CELSIUS_PER_MC))
+                .append(" skippedUnderground=").append(external.skippedUnderground())
+                .append(" skippedUnmapped=").append(external.skippedUnmapped())
+                .append(" skippedDisabled=").append(external.skippedDisabled())
+                .append(" skippedNoSnapshot=").append(external.skippedNoSnapshot())
+                .append(" skippedNonFinite=").append(external.skippedNonFinite());
+        if (!external.biomeEntries().isEmpty()) {
+            out.append(" biomes=").append(external.biomeEntries().stream()
+                    .map(e -> e.biomeId() + "[min=" + fmt(e.minMc() * ClimateSyncTempModifier.CELSIUS_PER_MC)
+                            + ",max=" + fmt(e.maxMc() * ClimateSyncTempModifier.CELSIUS_PER_MC)
+                            + ",override=" + e.biomeOverride() + ",n=" + e.sampleCount() + "]")
+                    .reduce((a, b) -> a + "," + b).orElse(""));
+        }
     }
 }
