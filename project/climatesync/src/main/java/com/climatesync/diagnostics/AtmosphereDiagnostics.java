@@ -11,6 +11,8 @@ import com.climatesync.compat.CompatState;
 import com.climatesync.compat.SeasonBridge;
 import com.climatesync.compat.SimpleCloudsBridge;
 import com.climatesync.compat.TwistermillBridge;
+import com.momosoftworks.coldsweat.api.temperature.modifier.TempModifier;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -123,10 +125,16 @@ public final class AtmosphereDiagnostics {
                     .append(ClimateSyncConfig.useClimateSyncWorldTemperature());
             if (CompatState.hasColdSweat()) {
                 try {
+                    // Read the WORLD modifier list exactly once per diagnostic line. The list and
+                    // the recorded lastInput/lastOutput values are only read; no modifier is added,
+                    // removed, recalculated or re-applied, and the atmospheric temperature is not
+                    // recomputed for diagnostics.
+                    List<TempModifier> worldModifiers = ColdSweatBridge.worldModifiers(player);
                     out.append(" worldTraitC=").append(fmt(ColdSweatBridge.worldTraitC(player)));
-                    double raw = ColdSweatBridge.rawWorldC(ColdSweatBridge.worldModifiers(player));
+                    double raw = ColdSweatBridge.rawWorldC(worldModifiers);
                     out.append(" rawWorldC=").append(Double.isNaN(raw) ? "n/a" : fmt(raw))
-                            .append(" modifiers=").append(ColdSweatBridge.worldModifiers(player));
+                            .append(" modifiers=").append(worldModifiers.size())
+                            .append(" modifierBreakdown=").append(ColdSweatBridge.modifierBreakdown(worldModifiers));
                 } catch (Throwable ignored) {
                     out.append(" cs=error");
                 }
