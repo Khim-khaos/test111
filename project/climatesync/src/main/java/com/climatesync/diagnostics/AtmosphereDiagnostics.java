@@ -198,6 +198,15 @@ public final class AtmosphereDiagnostics {
      * section. Reads the snapshot of the last real {@code computeExternal} computation recorded
      * by {@link ClimateSyncTempModifier}; never re-runs the computation, so no extra cache
      * pollution or statistics are introduced.
+     * <p>
+     * In unified mode the GRID branch uses {@code AtmosphereSnapshot.airTemperatureC()} directly
+     * ({@code snapshotAirUsed=true}): that value already contains the Earth Platform baseline,
+     * diurnal, seasonal delta and weather delta, so {@code gridSnapshotAverageC} equals
+     * {@code gridEffectiveBaseC + gridDiurnalC + gridSeasonC + gridWeatherC} and
+     * {@code externalValueC} equals {@code totalBeforeOffsetsC + structureOffsetC +
+     * dimensionOffsetC}. Cold Sweat {@code BIOME_TEMPS} entries are ignored for the base
+     * temperature ({@code biomeOverrideSamples=0}); {@code biomeTempsIgnored} counts the samples
+     * whose biome carries such an entry.
      */
     private static void appendExternalSummary(StringBuilder out) {
         ClimateSyncTempModifier.ExternalTemperature external = ClimateSyncTempModifier.lastExternal();
@@ -209,15 +218,16 @@ public final class AtmosphereDiagnostics {
                 .append(" externalValueC=").append(fmt(external.valueC()))
                 .append(" absolute=").append(external.absolute())
                 .append(" dimensionOverride=").append(external.dimensionOverride())
+                .append(" snapshotAirUsed=").append(external.snapshotAirUsed())
                 .append(" gridSamples=").append(external.validSamples()).append("/").append(external.samples())
                 .append(" epSamples=").append(external.epBaselineSamples())
                 .append(" biomeOverrideSamples=").append(external.biomeOverrideSamples())
+                .append(" biomeTempsIgnored=").append(external.biomeTempsEntriesIgnored())
                 .append(" gridSnapshotAverageC=").append(fmt(external.averageSnapshotAirC()))
-                .append(" gridEffectiveBaseC=").append(fmt(external.averageBaseC()))
+                .append(" gridEffectiveBaseC=").append(fmt(external.averageBaselineC()))
                 .append(" gridDiurnalC=").append(fmt(external.averageDiurnalC()))
                 .append(" gridSeasonC=").append(fmt(external.averageSeasonalC()))
                 .append(" gridWeatherC=").append(fmt(external.averageWeatherC()))
-                .append(" biomeRangeC=").append(fmt(external.averageBiomeRangeC()))
                 .append(" biomeOffsetC=").append(fmt(external.averageBiomeOffsetC()))
                 .append(" structureOffsetC=").append(fmt(external.structureOffsetMc() * ClimateSyncTempModifier.CELSIUS_PER_MC))
                 .append(" dimensionOffsetC=").append(fmt(external.dimensionOffsetMc() * ClimateSyncTempModifier.CELSIUS_PER_MC))
@@ -231,7 +241,7 @@ public final class AtmosphereDiagnostics {
             out.append(" biomes=").append(external.biomeEntries().stream()
                     .map(e -> e.biomeId() + "[min=" + fmt(e.minMc() * ClimateSyncTempModifier.CELSIUS_PER_MC)
                             + ",max=" + fmt(e.maxMc() * ClimateSyncTempModifier.CELSIUS_PER_MC)
-                            + ",override=" + e.biomeOverride() + ",n=" + e.sampleCount() + "]")
+                            + ",csEntry=" + e.hasBiomeTempsEntry() + ",n=" + e.sampleCount() + "]")
                     .reduce((a, b) -> a + "," + b).orElse(""));
         }
     }
