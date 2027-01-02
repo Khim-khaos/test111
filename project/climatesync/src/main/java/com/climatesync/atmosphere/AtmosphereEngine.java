@@ -104,6 +104,53 @@ public final class AtmosphereEngine {
             long computedSnapshots) {
     }
 
+    /**
+     * Diagnostic snapshot of the last wind computation on this thread. Recorded inside the real
+     * wind path (never recomputed for diagnostics). Fields are read-only diagnostics; they never
+     * influence the simulation.
+     *
+     * @param provider         "project_atmosphere" or "atmospherics_fallback"
+     * @param providerAngleRad source wind angle in radians (the direction the wind blows towards,
+     *                         standard math convention: 0 = +X/east)
+     * @param providerAngleDeg source wind angle in degrees [0, 360)
+     * @param providerSpeedMps source base speed before height/terrain factors (m/s)
+     * @param providerX        source X component before height/terrain factors
+     * @param providerZ        source Z component before height/terrain factors
+     * @param heightFactor     applied height factor (0..1+)
+     * @param terrainFactor    applied terrain factor (0.05..1.8)
+     * @param finalX           final X component after all factors
+     * @param finalZ           final Z component after all factors
+     * @param finalSpeedMps    final horizontal speed (m/s)
+     * @param finalGustMps     final gust speed (m/s)
+     * @param heightAboveSurface blocks above local surface
+     * @param toDeg            direction the wind blows TOWARDS, degrees [0, 360) (atan2(z, x))
+     * @param fromDeg          compass bearing the wind comes FROM, degrees [0, 360)
+     */
+    public record WindDiag(
+            String provider,
+            double providerAngleRad,
+            double providerAngleDeg,
+            double providerSpeedMps,
+            double providerX,
+            double providerZ,
+            double heightFactor,
+            double terrainFactor,
+            double finalX,
+            double finalZ,
+            double finalSpeedMps,
+            double finalGustMps,
+            double heightAboveSurface,
+            double toDeg,
+            double fromDeg) {
+    }
+
+    private static final ThreadLocal<WindDiag> LAST_WIND_DIAG = new ThreadLocal<>();
+
+    /** @return the last wind diagnostic recorded on this thread, or {@code null} */
+    public static WindDiag lastWindDiag() {
+        return LAST_WIND_DIAG.get();
+    }
+
     private static final Map<CellKey, CachedSnapshot> SNAPSHOTS = new ConcurrentHashMap<>();
     private static final Map<WindKey, SmoothedWind> REGION_WIND = new ConcurrentHashMap<>();
 
@@ -706,9 +753,10 @@ public final class AtmosphereEngine {
             // Keep AW's unique vertical thermal component without its horizontal base wind.
             vertical = AtmosphericsBridge.nativeWind(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5).vertical();
         }
-        return new WindResult(
-                new WindState(x, z, vertical, Math.max(gust, Math.hypot(x, z))),
-                baseSpeed, height, terrain);
+        WindState result = new WindState(x, z, vertical, Math.max(gust, Math.hypot(x, z)));
+        recordWindDiag("project_atmosphere", angle, speed, Math.cos(angle) * speed, Math.sin(angle) * speed,
+                height, terrain, result, heightAboveSurface);
+        return new WindResult(result, baseSpeed, height, terrain);
     }
 
     private static WindResult fallbackWind(
@@ -727,7 +775,31 @@ public final class AtmosphereEngine {
                 nativeWind.z() * terrain,
                 nativeWind.vertical(),
                 Math.max(nativeWind.gustSpeed() * terrain, nativeWind.speed() * terrain));
+        double nativeAngle = Math.atan2(nativeWind.z(), nativeWind.x());
+        recordWindDiag("atmospherics_fallback", nativeAngle, nativeWind.speed(),
+                nativeWind.x(), nativeWind.z(), 1.0, terrain, result, heightAboveSurface);
         return new WindResult(result, nativeWind.speed(), 1.0, terrain);
+    }
+
+    /** Records the wind diagnostic for the current thread (read-only; never affects simulation). */
+    private static void recordWindDiag(
+            String provider, double providerAngleRad, double providerSpeedMps,
+            double providerX, double providerZ,
+            double height, double terrain, WindState result, double heightAboveSurface) {
+        double toDeg = Math.toDegrees(Math.atan2(result.z(), result.x())) % 360.0;
+        if (toDeg < 0.0) {
+            toDeg += 360.0;
+        }
+        double fromDeg = result.bearingDegrees();
+        double providerAngleDeg = Math.toDegrees(providerAngleRad) % 360.0;
+        if (providerAngleDeg < 0.0) {
+            providerAngleDeg += 360.0;
+        }
+        LAST_WIND_DIAG.set(new WindDiag(
+                provider, providerAngleRad, providerAngleDeg, providerSpeedMps,
+                providerX, providerZ, height, terrain,
+                result.x(), result.z(), result.speed(), result.gustSpeed(),
+                heightAboveSurface, toDeg, fromDeg));
     }
 
     /**

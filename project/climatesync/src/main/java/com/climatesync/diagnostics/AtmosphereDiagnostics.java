@@ -116,9 +116,11 @@ public final class AtmosphereDiagnostics {
                     .append(" gust=").append(fmt(wind.gustSpeed()))
                     .append(" speed=").append(fmt(wind.speed()))
                     .append(" bearingDeg=").append(fmt(wind.bearingDegrees()))
+                    .append(" toDeg=").append(fmt(windToDeg(wind)))
                     .append(" cacheAgeTicks=").append(snapshot.ageTicks(level.getGameTime()))
                     .append(" paHits=").append(AtmosphereEngine.windPaHits())
                     .append(" localHits=").append(AtmosphereEngine.windLocalHits());
+            appendWindDiag(out);
         }
 
         if (ClimateSyncConfig.diagColdSweat()) {
@@ -244,5 +246,38 @@ public final class AtmosphereDiagnostics {
                             + ",csEntry=" + e.hasBiomeTempsEntry() + ",n=" + e.sampleCount() + "]")
                     .reduce((a, b) -> a + "," + b).orElse(""));
         }
+    }
+
+    /** Direction the wind blows TOWARDS in degrees [0, 360), standard math convention (0 = east). */
+    private static double windToDeg(WindState wind) {
+        double deg = Math.toDegrees(Math.atan2(wind.z(), wind.x())) % 360.0;
+        return deg < 0.0 ? deg + 360.0 : deg;
+    }
+
+    /**
+     * Appends the detailed wind diagnostic recorded by the last wind computation on this thread.
+     * This is read-only; it never recomputes wind or affects the simulation.
+     */
+    private static void appendWindDiag(StringBuilder out) {
+        AtmosphereEngine.WindDiag diag = AtmosphereEngine.lastWindDiag();
+        if (diag == null) {
+            out.append(" | windDiag=none");
+            return;
+        }
+        out.append(" | windDiag provider=").append(diag.provider())
+                .append(" srcAngleRad=").append(fmt(diag.providerAngleRad()))
+                .append(" srcAngleDeg=").append(fmt(diag.providerAngleDeg()))
+                .append(" srcSpeed=").append(fmt(diag.providerSpeedMps()))
+                .append(" srcX=").append(fmt(diag.providerX()))
+                .append(" srcZ=").append(fmt(diag.providerZ()))
+                .append(" heightFactor=").append(fmt(diag.heightFactor()))
+                .append(" terrainFactor=").append(fmt(diag.terrainFactor()))
+                .append(" finalX=").append(fmt(diag.finalX()))
+                .append(" finalZ=").append(fmt(diag.finalZ()))
+                .append(" finalSpeed=").append(fmt(diag.finalSpeedMps()))
+                .append(" finalGust=").append(fmt(diag.finalGustMps()))
+                .append(" heightAboveSurface=").append(fmt(diag.heightAboveSurface()))
+                .append(" toDeg=").append(fmt(diag.toDeg()))
+                .append(" fromDeg=").append(fmt(diag.fromDeg()));
     }
 }
