@@ -14,14 +14,14 @@
     "labyMod": ""
   },
   "java": "C:\\Program Files\\Eclipse Adoptium\\jdk-25.0.3.9-hotspot\\bin\\java.exe",
+  "env": {},
   "url": "",
   "icon": "",
   "fileApi": "",
   "server": null,
-  "lastAccessDate": 1798864644913,
+  "lastAccessDate": 1798888465974,
   "lastPlayedDate": 1798864920030,
   "playtime": 5074398,
   "creationDate": 1798547226372,
-  "path": "E:\\games\\x_launcher\\instances\\test111",
-  "env": {}
+  "path": "E:\\games\\x_launcher\\instances\\test111"
 }
