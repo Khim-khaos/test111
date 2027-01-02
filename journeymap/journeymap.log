@@ -1,0 +1,15 @@
+[19:03:19] [Render thread/INFO] [JMLogger] JourneyMap log initialized.
+[19:03:19] [Render thread/INFO] [JourneymapClient] initialize ENTER
+[19:03:20] [Render thread/INFO] [ClientAPI] [ClientAPI] built with JourneyMap API 2.0.0
+[19:03:20] [Render thread/INFO] [PluginHelper] Initialized IJourneyMapPlugin as:com.simibubi.create.compat.trainmap.JourneyTrainMap: for:create
+[19:03:20] [Render thread/INFO] [PluginHelper] Initialized IJourneyMapPlugin as:com.enzonic.aeronauticswinds.compat.map.JourneyMapCurrents: for:aeronauticswinds
+[19:03:20] [Render thread/DEBUG] [JourneymapClient] Loading and Generating Journeymap configs
+[19:03:20] [Render thread/TRACE] [ThemeLoader] Initializing themes ...
+[19:03:20] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:03:20] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/victorian_ destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\victorian_ overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:03:22] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:03:22] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/flat destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\flat overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:03:27] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:03:27] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/vault_flat destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\vault_flat overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:03:28] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:03:28] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/vault destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\vault overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar

@@ -1,8 +1,169 @@
 [diagnostics]
-	#Log the temperature components used for earthplatform:cubic.
+	#Log atmospheric diagnostics for earthplatform:cubic.
 	#Disabled by default. The log is written at most once per interval per player.
 	enabled = false
 	#Minimum number of game ticks between two diagnostic lines for the same player.
 	# Default: 200
 	# Range: 20 ~ 24000
 	intervalTicks = 200
+
+	[diagnostics.categories]
+		#Log detected mods, versions and selected providers.
+		providers = true
+		#Log latitude/longitude/elevation and EP climate base.
+		geoclimate = true
+		#Log Serene Seasons phase and applied seasonal offset.
+		season = true
+		#Log the regional weather snapshot and its age.
+		weather = true
+		#Log base and final wind vectors, gusts and profile.
+		wind = true
+		#Log Cold Sweat WORLD temperature and active modifiers.
+		coldsweat = true
+		#Log Create: Atmospherics mixin hook counters.
+		atmospherics = true
+		#Log which mod currently owns external precipitation.
+		simpleclouds = true
+		#Log reasons for fallback provider transitions.
+		fallback = true
+
+[integration]
+	#Master switch for the ClimateSync atmospheric adapter in earthplatform:cubic.
+	enabled = true
+	#Use Earth Platform geography/climate (latitude, longitude, elevation, CHELSA temperature).
+	earthPlatform = true
+	#Use Serene Seasons as the single seasonal calendar.
+	sereneSeasons = true
+	#Use Project Atmosphere forecast generators for pressure, humidity and base wind.
+	projectAtmosphere = true
+	#Redirect Create: Atmospherics temperature and wind sampling to ClimateSync in cubic.
+	atmospherics = true
+	#Supply Cold Sweat WORLD external temperature from ClimateSync in cubic.
+	coldSweat = true
+	#Read Simple Clouds weather-control ownership for diagnostics (never takes over clouds).
+	simpleClouds = true
+	#Redirect Create: Twistermill wind sampling to ClimateSync in cubic (Overworld PA backend stays unchanged).
+	twistermill = true
+
+[weather]
+	#Weather provider for cubic: 'project_atmosphere' or 'climatesync_fallback'.
+	provider = "project_atmosphere"
+	#Maximum age in game ticks of a cached AtmosphereSnapshot weather cell (20 ticks = 1 s).
+	# Default: 40
+	# Range: 1 ~ 1200
+	cacheTtlTicks = 40
+	#Side length in blocks of a regional weather cell used for caching and PA forecasts.
+	# Default: 256
+	# Range: 64 ~ 2000
+	regionSize = 256
+
+[wind]
+	#Wind provider for cubic: 'project_atmosphere' or 'climatesync_local'.
+	provider = "project_atmosphere"
+	#Maximum age in game ticks of a cached regional base wind.
+	# Default: 20
+	# Range: 1 ~ 1200
+	cacheTtlTicks = 20
+
+	[wind.profile]
+		#Apply the single ClimateSync height profile to the base wind (never applied twice).
+		enabled = true
+		#Fraction of the base wind at ground level (height above local surface = 0), 0..1.
+		# Default: 0.35
+		# Range: 0.0 ~ 1.0
+		surfaceFraction = 0.35
+		#Height above the local surface (blocks) at which the wind reaches 100% of the base speed.
+		#Reference frame: y - local surface block Y (not absolute world Y).
+		# Default: 256
+		# Range: 8 ~ 2048
+		heightScaleBlocks = 256
+		#Shape of the transition between surface and free-atmosphere wind: 'smoothstep', 'linear' or 'logarithmic'.
+		transition = "smoothstep"
+		#Time constant in game ticks of the exponential wind smoothing between regional forecast refreshes.
+		#alpha = 1 - exp(-dt / smoothingTimeTicks) where dt is elapsed game time since the last refresh (0 = instant, no smoothing).
+		# Default: 100
+		# Range: 0 ~ 24000
+		smoothingTimeTicks = 100
+
+	[wind.terrain]
+		#Apply the ClimateSync local terrain/relief wind model (falls back to sky exposure if relief data is unavailable).
+		enabled = true
+		#Surface roughness factor (0 = smooth water/ice, 1 = very rough canopy/rock).
+		# Default: 0.35
+		# Range: 0.0 ~ 1.0
+		roughness = 0.35
+		#How strongly open sky increases the local wind (dimensionless 0..1).
+		# Default: 0.15
+		# Range: 0.0 ~ 1.0
+		exposureStrength = 0.15
+		#How strongly blocked sky / local shelter reduces the local wind (dimensionless 0..1).
+		# Default: 0.45
+		# Range: 0.0 ~ 1.0
+		shelterStrength = 0.45
+		#Mountain barrier shelter: how strongly terrain higher upwind reduces the local wind (0..1).
+		# Default: 0.35
+		# Range: 0.0 ~ 1.0
+		reliefBarrierStrength = 0.35
+		#Valley channeling: speed increase inside local depressions (0..1).
+		# Default: 0.2
+		# Range: 0.0 ~ 1.0
+		valleyChannelingStrength = 0.2
+		#Open elevated terrain (hill/ridge) wind increase (0..1).
+		# Default: 0.2
+		# Range: 0.0 ~ 1.0
+		hillExposureStrength = 0.2
+		#Coastal/water exposure increase near sea level (0..1).
+		# Default: 0.2
+		# Range: 0.0 ~ 1.0
+		coastalStrength = 0.2
+		#Additional shelter under canopy/obstructed sky (0..1).
+		# Default: 0.25
+		# Range: 0.0 ~ 1.0
+		canopyShelterStrength = 0.25
+		#Distance in blocks sampled upwind/crosswind for the smooth relief model.
+		# Default: 48
+		# Range: 16 ~ 256
+		reliefSampleDistance = 48
+
+[temperature]
+	#Optional extra temperature change in Celsius per block above Y=62.
+	#Earth Platform already includes its own altitude lapse rate, so the safe default is 0.0.
+	# Default: 0.0
+	# Range: -0.02 ~ 0.02
+	extraLapseRateCPerBlock = 0.0
+	#Seasonal calendar source: 'serene_seasons' (single Serene Seasons calendar) or 'disabled'.
+	seasonSource = "serene_seasons"
+	#Seasonal temperature curve source: 'auto' (Cold Sweat ranges when installed, else ClimateSync), 'cold_sweat' or 'climatesync'.
+	seasonCurve = "auto"
+
+	[temperature.seasonal]
+		#Amplitude in Celsius of ClimateSync's own sinusoidal seasonal curve when Cold Sweat is absent.
+		#Default 0.0: no invented seasonal offset unless the user configures one.
+		# Default: 0.0
+		# Range: 0.0 ~ 20.0
+		fallbackAmplitudeC = 0.0
+		#Scale 0..1 applied to the temperate seasonal curve for tropical biomes (Serene Seasons usesTropicalSeasons).
+		#Default 0.0: temperate seasonal cooling is not applied in tropical regions.
+		# Default: 0.0
+		# Range: 0.0 ~ 1.0
+		tropicalScale = 0.0
+
+	[temperature.diurnal]
+		#Include the Earth Platform diurnal swing in the unified snapshot.
+		enabled = true
+
+[cold_sweat]
+	#Supply Cold Sweat's WORLD external temperature from ClimateSync in earthplatform:cubic.
+	useClimateSyncWorldTemperature = true
+
+[simpleclouds]
+	#Only observe Simple Clouds' external weather control flag; ClimateSync never sets it.
+	respectExternalWeatherControl = true
+
+[sync]
+	#Send server AtmosphereSnapshot updates to clients in earthplatform:cubic.
+	enabled = true
+	#Ticks between two snapshot updates per player.
+	# Default: 20
+	# Range: 1 ~ 1200
+	intervalTicks = 20
