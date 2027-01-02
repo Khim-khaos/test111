@@ -1,0 +1,8 @@
+[diagnostics]
+	#Log the temperature components used for earthplatform:cubic.
+	#Disabled by default. The log is written at most once per interval per player.
+	enabled = false
+	#Minimum number of game ticks between two diagnostic lines for the same player.
+	# Default: 200
+	# Range: 20 ~ 24000
+	intervalTicks = 200
