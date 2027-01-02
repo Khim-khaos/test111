@@ -1,35 +1,12 @@
-[19:03:19] [Render thread/INFO] [JMLogger] JourneyMap log initialized.
-[19:03:19] [Render thread/INFO] [JourneymapClient] initialize ENTER
-[19:03:20] [Render thread/INFO] [ClientAPI] [ClientAPI] built with JourneyMap API 2.0.0
-[19:03:20] [Render thread/INFO] [PluginHelper] Initialized IJourneyMapPlugin as:com.simibubi.create.compat.trainmap.JourneyTrainMap: for:create
-[19:03:20] [Render thread/INFO] [PluginHelper] Initialized IJourneyMapPlugin as:com.enzonic.aeronauticswinds.compat.map.JourneyMapCurrents: for:aeronauticswinds
-[19:03:20] [Render thread/DEBUG] [JourneymapClient] Loading and Generating Journeymap configs
-[19:03:20] [Render thread/TRACE] [ThemeLoader] Initializing themes ...
-[19:03:20] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:03:20] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/victorian_ destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\victorian_ overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:03:22] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:03:22] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/flat destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\flat overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:03:27] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:03:27] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/vault_flat destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\vault_flat overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:03:28] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:03:28] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/vault destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\vault overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:03:31] [Render thread/INFO] [PropertiesBase] core (FirstLoaded) Setting config file to version "6.0.12": journeymap.core.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] core (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\config\6.0\journeymap.core.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] fullmap (FirstLoaded) Setting config file to version "6.0.12": journeymap.fullmap.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] fullmap (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\config\6.0\journeymap.fullmap.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] minimap (Initialized) Setting config file to version "6.0.12": journeymap.minimap.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] minimap (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\config\6.0\journeymap.minimap.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] minimap2 (FirstLoaded) Setting config file to version "6.0.12": journeymap.minimap2.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] minimap2 (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\config\6.0\journeymap.minimap2.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] topo (FirstLoaded) Setting config file to version "6.0.12": journeymap.topo.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] topo (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\config\6.0\journeymap.topo.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] webmap (FirstLoaded) Setting config file to version "6.0.12": journeymap.webmap.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] webmap (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\config\6.0\journeymap.webmap.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] waypoint (FirstLoaded) Setting config file to version "6.0.12": journeymap.waypoint.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] waypoint (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\config\6.0\journeymap.waypoint.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] rendering (FirstLoaded) Setting config file to version "6.0.12": journeymap.rendering.config
-[19:03:31] [Render thread/INFO] [PropertiesBase] rendering (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\config\6.0\journeymap.rendering.config
-[19:03:31] [Render thread/INFO] [?] Version: JourneyMap 1.21.1-6.0.12, built with neoforge 0.116.7+1.21.1
+[19:34:47] [Render thread/INFO] [JMLogger] JourneyMap log initialized.
+[19:34:47] [Render thread/INFO] [JourneymapClient] initialize ENTER
+[19:34:47] [Render thread/INFO] [ClientAPI] [ClientAPI] built with JourneyMap API 2.0.0
+[19:34:47] [Render thread/INFO] [PluginHelper] Initialized IJourneyMapPlugin as:com.simibubi.create.compat.trainmap.JourneyTrainMap: for:create
+[19:34:47] [Render thread/INFO] [PluginHelper] Initialized IJourneyMapPlugin as:com.enzonic.aeronauticswinds.compat.map.JourneyMapCurrents: for:aeronauticswinds
+[19:34:47] [Render thread/DEBUG] [JourneymapClient] Loading and Generating Journeymap configs
+[19:34:47] [Render thread/WARN] [PropertiesBase] core (Initialized) Bad configField entry during updateFrom(): optionsManagerViewed=null
+[19:34:47] [Render thread/WARN] [PropertiesBase] core (Initialized) Bad configField entry during updateFrom(): splashViewed=null
+[19:34:47] [Render thread/INFO] [?] Version: JourneyMap 1.21.1-6.0.12, built with neoforge 0.116.7+1.21.1
 neoforge: 21.1.269
 Environment: os.name, os.arch, java.version, user.country, user.language=null, game language=ru_ru, locale=ru_ru
 Features: 
@@ -41,28 +18,284 @@ Features:
 	MapSurface : singleplayer = true , multiplayer = true
 	MapCaves : singleplayer = true , multiplayer = true
 	MapBiome : singleplayer = true , multiplayer = true
-MiniMapProperties{state=SavedOk, file=journeymap.minimap.config, configVersion=6.0.12, infoSlotTimeFormat=HH:mm:ss, zoomLevel=512, compassFontScale=1.0, infoSlotFontScale=1.0, terrainAlpha=100, showEntityNames=false, showPassiveNames=false, zoomSlider=2, positionX=0.9, positionY=0.25, effectVertical=false, showPlayerHeading=true, sizePercent=30, playerDisplayScale=1.0, showDayNight=true, showPets=true, showPlayerNames=true, preferredMapType=day, showCompass=true, showNpcNames=false, mobDisplay=jm.common.entity_display.dots_and_outlined_icons, showHostileNames=false, systemTimeRealFormat=HH:mm:ss, shape=jm.minimap.shape_circle, showSelf=true, showVillagerNames=false, selfDisplayScale=1.0, showGrid=true, reticleOrientation=jm.minimap.orientation.compass, minimapLockedMapType=jm.common.map_type.auto, effectTranslateX=0, info3LabelPosition=jm.minimap.info_slot.bottom, showWaypoints=true, info2LabelPosition=jm.minimap.info_slot.top, minimapKeyMovementSpeed=0.001, info1LabelPosition=jm.minimap.info_slot.top, showAnimals=true, infoSlotAlpha=0.7, effectTranslateY=0, showWaypointLabels=true, showAmbientNames=false, moveEffectIcons=true, showTeamNames=true, position=jm.minimap.position_topright, fontScale=1.0, info4LabelPosition=jm.minimap.info_slot.bottom, showPlayers=true, waypointIconScale=1.0, frameAlpha=100, effectReversed=false, backgroundAlpha=0.8, enabled=true, showVillagers=true, info2Label=jm.theme.labelsource.gametime, hudRenderLayer=jm.minimap.hud_render_layer_last, info3Label=jm.theme.labelsource.location, caveLayer=4, showMobs=true, waypointLabelScale=1.0, showReticle=true, orientation=jm.minimap.orientation.north, info4Label=jm.theme.labelsource.biome, locationFormat=xzyv, playerDisplay=jm.common.entity_display.outlined_icons, mobDisplayScale=1.0, showOffScreenPlayers=true, showCaves=true, hideEffectIcons=false, showMobHeading=true, locationFormatVerbose=true, showAmbientCreatures=false, showPetNames=false, info1Label=jm.theme.labelsource.blank, showNoIconNames=true}
-MiniMapProperties{state=SavedOk, file=journeymap.minimap2.config, configVersion=6.0.12, infoSlotTimeFormat=HH:mm:ss, zoomLevel=512, compassFontScale=1.0, infoSlotFontScale=1.0, terrainAlpha=100, showEntityNames=false, showPassiveNames=false, zoomSlider=2, positionX=0.9, positionY=0.25, effectVertical=false, showPlayerHeading=true, sizePercent=30, playerDisplayScale=1.0, showDayNight=true, showPets=true, showPlayerNames=true, preferredMapType=day, showCompass=true, showNpcNames=false, mobDisplay=jm.common.entity_display.dots_and_outlined_icons, showHostileNames=false, systemTimeRealFormat=HH:mm:ss, shape=jm.minimap.shape_rectangle, showSelf=true, showVillagerNames=false, selfDisplayScale=1.0, showGrid=true, reticleOrientation=jm.minimap.orientation.compass, minimapLockedMapType=jm.common.map_type.auto, effectTranslateX=0, info3LabelPosition=jm.minimap.info_slot.bottom, showWaypoints=true, info2LabelPosition=jm.minimap.info_slot.top, minimapKeyMovementSpeed=0.001, info1LabelPosition=jm.minimap.info_slot.top, showAnimals=true, infoSlotAlpha=0.7, effectTranslateY=0, showWaypointLabels=true, showAmbientNames=false, moveEffectIcons=true, showTeamNames=true, position=jm.minimap.position_topright, fontScale=1.0, info4LabelPosition=jm.minimap.info_slot.bottom, showPlayers=true, waypointIconScale=1.0, frameAlpha=100, effectReversed=false, backgroundAlpha=0.8, enabled=true, showVillagers=true, info2Label=jm.theme.labelsource.gametime, hudRenderLayer=jm.minimap.hud_render_layer_last, info3Label=jm.theme.labelsource.location, caveLayer=4, showMobs=true, waypointLabelScale=1.0, showReticle=true, orientation=jm.minimap.orientation.north, info4Label=jm.theme.labelsource.biome, locationFormat=xzyv, playerDisplay=jm.common.entity_display.outlined_icons, mobDisplayScale=1.0, showOffScreenPlayers=true, showCaves=true, hideEffectIcons=false, showMobHeading=true, locationFormatVerbose=true, showAmbientCreatures=false, showPetNames=false, info1Label=jm.theme.labelsource.blank, showNoIconNames=true}
-FullMapProperties{state=SavedOk, file=journeymap.fullmap.config, configVersion=6.0.12, zoomLevel=512, minimalMode=false, showPlayers=true, waypointIconScale=1.0, showEntityNames=false, showPassiveNames=false, showPlayerHeading=true, showVillagers=true, showPlayerLoc=true, showKeys=true, playerDisplayScale=1.0, closeOnTeleport=false, showMobs=true, showPets=true, waypointLabelScale=1.0, showPlayerNames=true, preferredMapType=day, showNpcNames=false, mobDisplay=jm.common.entity_display.dots_and_outlined_icons, showHostileNames=false, pauseGame=false, showSelf=true, locationFormat=xzyv, playerDisplay=jm.common.entity_display.outlined_icons, showVillagerNames=false, mobDisplayScale=1.0, selfDisplayScale=1.0, showOffScreenPlayers=true, showGrid=true, showMouseLoc=true, showWaypoints=true, showCaves=true, showThemeButton=true, showAnimals=true, showMobHeading=true, showWaypointLabels=true, locationFormatVerbose=true, showAmbientNames=false, showAmbientCreatures=false, showTeamNames=true, showPetNames=false, fontScale=1.0, showNoIconNames=true}
-WaypointProperties{state=SavedOk, file=journeymap.waypoint.config, configVersion=6.0.12, autoRemoveDeathpointDistance=2, showPlayers=false, dateFormat=MM-dd-yyyy, autoHideIconAngle=5, playerMaxDistance=0, autoRemoveDeathpoints=false, autoHideIcon=false, autoHideLabelAngle=5, renderWaypointsWorld=true, showLabelBackground=true, showDeleteConfirmation=true, managerDimensionFocus=false, fullscreenDoubleClickToCreate=true, minDistance=4, coordinatesFormat=XZY, boldLabel=false, disableShare=false, showDeathpointlabel=true, autoHideLabelVertical=true, textureSmall=true, useActionsButton=false, beaconEnabled=true, createDeathpoints=true, disableStrikeThrough=false, renderWaypointsMap=true, showName=true, autoHideLabelVerticalAngle=10, maxDistance=0, ignoreRenderDistance=false, autoHideLabel=true, autoRemoveTempWaypoints=2, teleportCommand=/execute in {dim} run tp {name} {x} {y} {z}, showStaticBeam=true, renderWaypoints=true, wholeNumberTeleportCoords=false, timeFormat=HH:mm:ss, shaderBeacon=false, playerMinDistance=10, showDistance=true, showRotatingBeam=true, fontScale=2.0, managerEnabled=true}
-WebMapProperties{state=SavedOk, file=journeymap.webmap.config, configVersion=6.0.12, port=8080, enabled=false}
-CoreProperties{state=SavedOk, file=journeymap.core.config, configVersion=6.0.12, maxPlayersData=32, mapSurfaceAboveCaves=true, dataCachingEnabled=true, maxAmbientCreaturesData=32, optionsManagerViewed=null, announceMod=true, ignoreSnow=false, colorPassive=#bbbbbb, colorPassiveLabel=#bbbbbb, mapShadows=true, mapBlendWater=true, playerIconFade=true, renderDistanceSurfaceMax=0, seedId=false, colorPetLabel=#0077ff, radarVerticalDistance=16, cycleMinimapZoom=true, mapBlendGrass=true, recordCacheStats=false, hideSneakingEntities=true, initialSortOrder=Name, colorPlayerLabel=#ffffff, revealShape=jm.minimap.shape_circle, mapBiome=true, minimapPresetOverlay=true, caveShader=jm.common.map_filter.default, colorVillagerLabel=#88e188, alwaysMapSurface=false, biomeShader=jm.common.map_filter.default, colorVillager=#88e188, mapPlants=false, colorPet=#0077ff, sortDescending=true, radarLateralDistance=64, mapBathymetry=false, mapCrops=true, maxMobsData=32, dayShader=jm.common.map_filter.default, mapPlantShadows=false, alwaysMapCaves=false, checkUpdates=true, colorHostileLabel=#ff0000, mapBlendFoliage=true, netherSurfaceLighting=true, topoMax=0, hideSpectators=false, mappingEnabled=true, colorPlayer=#ffffff, cacheVillagersData=2000, minimapMapTypeOverlay=true, logLevel=INFO, maxVillagersData=32, mapWaterBiomeColors=true, maxAnimalsData=32, mapTransparency=true, caveBlackAsClear=false, caveModeThreshold=2, legacyIcons=false, netherShader=jm.common.map_filter.default, caveIgnoreGlass=true, mapTopography=true, renderDistanceCaveMax=0, mapAntialiasing=true, colorSelf=#0000ff, cachePlayersData=2000, mapOnlyPlayerChunk=false, nightShader=jm.common.map_filter.default, cacheMobsData=3000, drawStepUpdateRate=500, cachePlayerData=1000, splashViewed=null, colorHostile=#ff0000, topoShader=jm.common.map_filter.default, allowMiniMapBehindScreens=true, cacheAnimalsData=3000, ignoreHeightmaps=false, lodsEnabled=true, themeName=Purist, mapCaveLighting=true, singleMultiplayerFolder=false, renderDelay=500, mobIconFade=true, serverIp=false, glErrorChecking=false, autoMapPoll=2000}
-[19:03:31] [Render thread/DEBUG] [StatTimer] elapsed was slow: 11593.9649
-[19:03:31] [Render thread/INFO] [JourneymapClient] initialize EXIT, elapsed count 1 avg 11593,96ms
-[19:04:35] [Render thread/INFO] [JourneymapClientNeoForge] Journeymap PostInit
-[19:04:35] [Render thread/DEBUG] [JourneymapClient] postInitialize ENTER
-[19:04:35] [Render thread/TRACE] [ThemeLoader] Initializing themes ...
-[19:04:35] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:04:35] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/victorian_ destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\victorian_ overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:04:36] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:04:36] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/flat destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\flat overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:04:36] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:04:36] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/vault_flat destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\vault_flat overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:04:36] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:04:36] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/vault destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\vault overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
-[19:04:37] [Render thread/INFO] [ThemeLoader] Preloaded theme textures: 73
-[19:04:37] [Render thread/DEBUG] [StatTimer] elapsed was slow: 1960.3928
-[19:04:37] [Render thread/INFO] [JourneymapClient] postInitialize EXIT, elapsed count 1 avg 1960,39ms
-[19:04:42] [Render thread/INFO] [ColorPalette] Color palette file generated for 0 blockstates in 20ms for: Default Palette
-[19:05:00] [Render thread/INFO] [WorldSelectionList$WorldListEntry] Deleting map data for world: Новый мир
-[19:05:57] [Render thread/INFO] [PlayerConnectHandler] onDisconnect: world is null
+MiniMapProperties{state=Valid, file=journeymap.minimap.config, configVersion=6.0.12, infoSlotTimeFormat=HH:mm:ss, zoomLevel=512, compassFontScale=1.0, infoSlotFontScale=1.0, terrainAlpha=100, showEntityNames=false, showPassiveNames=false, zoomSlider=2, positionX=0.9, positionY=0.25, effectVertical=false, showPlayerHeading=true, sizePercent=30, playerDisplayScale=1.0, showDayNight=true, showPets=true, showPlayerNames=true, preferredMapType=day, showCompass=true, showNpcNames=false, mobDisplay=jm.common.entity_display.dots_and_outlined_icons, showHostileNames=false, systemTimeRealFormat=HH:mm:ss, shape=jm.minimap.shape_circle, showSelf=true, showVillagerNames=false, selfDisplayScale=1.0, showGrid=true, reticleOrientation=jm.minimap.orientation.compass, minimapLockedMapType=jm.common.map_type.auto, effectTranslateX=0, info3LabelPosition=jm.minimap.info_slot.bottom, showWaypoints=true, info2LabelPosition=jm.minimap.info_slot.top, minimapKeyMovementSpeed=0.001, info1LabelPosition=jm.minimap.info_slot.top, showAnimals=true, infoSlotAlpha=0.7, effectTranslateY=0, showWaypointLabels=true, showAmbientNames=false, moveEffectIcons=true, showTeamNames=true, position=jm.minimap.position_topright, fontScale=1.0, info4LabelPosition=jm.minimap.info_slot.bottom, showPlayers=true, waypointIconScale=1.0, frameAlpha=100, effectReversed=false, backgroundAlpha=0.8, enabled=true, showVillagers=true, info2Label=jm.theme.labelsource.gametime, hudRenderLayer=jm.minimap.hud_render_layer_last, info3Label=jm.theme.labelsource.location, caveLayer=4, showMobs=true, waypointLabelScale=1.0, showReticle=true, orientation=jm.minimap.orientation.north, info4Label=jm.theme.labelsource.biome, locationFormat=xzyv, playerDisplay=jm.common.entity_display.outlined_icons, mobDisplayScale=1.0, showOffScreenPlayers=true, showCaves=true, hideEffectIcons=false, showMobHeading=true, locationFormatVerbose=true, showAmbientCreatures=false, showPetNames=false, info1Label=jm.theme.labelsource.blank, showNoIconNames=true}
+MiniMapProperties{state=Valid, file=journeymap.minimap2.config, configVersion=6.0.12, infoSlotTimeFormat=HH:mm:ss, zoomLevel=512, compassFontScale=1.0, infoSlotFontScale=1.0, terrainAlpha=100, showEntityNames=false, showPassiveNames=false, zoomSlider=2, positionX=0.9, positionY=0.25, effectVertical=false, showPlayerHeading=true, sizePercent=30, playerDisplayScale=1.0, showDayNight=true, showPets=true, showPlayerNames=true, preferredMapType=day, showCompass=true, showNpcNames=false, mobDisplay=jm.common.entity_display.dots_and_outlined_icons, showHostileNames=false, systemTimeRealFormat=HH:mm:ss, shape=jm.minimap.shape_rectangle, showSelf=true, showVillagerNames=false, selfDisplayScale=1.0, showGrid=true, reticleOrientation=jm.minimap.orientation.compass, minimapLockedMapType=jm.common.map_type.auto, effectTranslateX=0, info3LabelPosition=jm.minimap.info_slot.bottom, showWaypoints=true, info2LabelPosition=jm.minimap.info_slot.top, minimapKeyMovementSpeed=0.001, info1LabelPosition=jm.minimap.info_slot.top, showAnimals=true, infoSlotAlpha=0.7, effectTranslateY=0, showWaypointLabels=true, showAmbientNames=false, moveEffectIcons=true, showTeamNames=true, position=jm.minimap.position_topright, fontScale=1.0, info4LabelPosition=jm.minimap.info_slot.bottom, showPlayers=true, waypointIconScale=1.0, frameAlpha=100, effectReversed=false, backgroundAlpha=0.8, enabled=true, showVillagers=true, info2Label=jm.theme.labelsource.gametime, hudRenderLayer=jm.minimap.hud_render_layer_last, info3Label=jm.theme.labelsource.location, caveLayer=4, showMobs=true, waypointLabelScale=1.0, showReticle=true, orientation=jm.minimap.orientation.north, info4Label=jm.theme.labelsource.biome, locationFormat=xzyv, playerDisplay=jm.common.entity_display.outlined_icons, mobDisplayScale=1.0, showOffScreenPlayers=true, showCaves=true, hideEffectIcons=false, showMobHeading=true, locationFormatVerbose=true, showAmbientCreatures=false, showPetNames=false, info1Label=jm.theme.labelsource.blank, showNoIconNames=true}
+FullMapProperties{state=Valid, file=journeymap.fullmap.config, configVersion=6.0.12, zoomLevel=512, minimalMode=false, showPlayers=true, waypointIconScale=1.0, showEntityNames=false, showPassiveNames=false, showPlayerHeading=true, showVillagers=true, showPlayerLoc=true, showKeys=true, playerDisplayScale=1.0, closeOnTeleport=false, showMobs=true, showPets=true, waypointLabelScale=1.0, showPlayerNames=true, preferredMapType=day, showNpcNames=false, mobDisplay=jm.common.entity_display.dots_and_outlined_icons, showHostileNames=false, pauseGame=false, showSelf=true, locationFormat=xzyv, playerDisplay=jm.common.entity_display.outlined_icons, showVillagerNames=false, mobDisplayScale=1.0, selfDisplayScale=1.0, showOffScreenPlayers=true, showGrid=true, showMouseLoc=true, showWaypoints=true, showCaves=true, showThemeButton=true, showAnimals=true, showMobHeading=true, showWaypointLabels=true, locationFormatVerbose=true, showAmbientNames=false, showAmbientCreatures=false, showTeamNames=true, showPetNames=false, fontScale=1.0, showNoIconNames=true}
+WaypointProperties{state=Valid, file=journeymap.waypoint.config, configVersion=6.0.12, autoRemoveDeathpointDistance=2, showPlayers=false, dateFormat=MM-dd-yyyy, autoHideIconAngle=5, playerMaxDistance=0, autoRemoveDeathpoints=false, autoHideIcon=false, autoHideLabelAngle=5, renderWaypointsWorld=true, showLabelBackground=true, showDeleteConfirmation=true, managerDimensionFocus=false, fullscreenDoubleClickToCreate=true, minDistance=4, coordinatesFormat=XZY, boldLabel=false, disableShare=false, showDeathpointlabel=true, autoHideLabelVertical=true, textureSmall=true, useActionsButton=false, beaconEnabled=true, createDeathpoints=true, disableStrikeThrough=false, renderWaypointsMap=true, showName=true, autoHideLabelVerticalAngle=10, maxDistance=0, ignoreRenderDistance=false, autoHideLabel=true, autoRemoveTempWaypoints=2, teleportCommand=/execute in {dim} run tp {name} {x} {y} {z}, showStaticBeam=true, renderWaypoints=true, wholeNumberTeleportCoords=false, timeFormat=HH:mm:ss, shaderBeacon=false, playerMinDistance=10, showDistance=true, showRotatingBeam=true, fontScale=2.0, managerEnabled=true}
+WebMapProperties{state=Valid, file=journeymap.webmap.config, configVersion=6.0.12, port=8080, enabled=false}
+CoreProperties{state=Valid, file=journeymap.core.config, configVersion=6.0.12, maxPlayersData=32, mapSurfaceAboveCaves=true, dataCachingEnabled=true, maxAmbientCreaturesData=32, optionsManagerViewed=null, announceMod=true, ignoreSnow=false, colorPassive=#bbbbbb, colorPassiveLabel=#bbbbbb, mapShadows=true, mapBlendWater=true, playerIconFade=true, renderDistanceSurfaceMax=0, seedId=false, colorPetLabel=#0077ff, radarVerticalDistance=16, cycleMinimapZoom=true, mapBlendGrass=true, recordCacheStats=false, hideSneakingEntities=true, initialSortOrder=Name, colorPlayerLabel=#ffffff, revealShape=jm.minimap.shape_circle, mapBiome=true, minimapPresetOverlay=true, caveShader=jm.common.map_filter.default, colorVillagerLabel=#88e188, alwaysMapSurface=false, biomeShader=jm.common.map_filter.default, colorVillager=#88e188, mapPlants=false, colorPet=#0077ff, sortDescending=true, radarLateralDistance=64, mapBathymetry=false, mapCrops=true, maxMobsData=32, dayShader=jm.common.map_filter.default, mapPlantShadows=false, alwaysMapCaves=false, checkUpdates=true, colorHostileLabel=#ff0000, mapBlendFoliage=true, netherSurfaceLighting=true, topoMax=0, hideSpectators=false, mappingEnabled=true, colorPlayer=#ffffff, cacheVillagersData=2000, minimapMapTypeOverlay=true, logLevel=INFO, maxVillagersData=32, mapWaterBiomeColors=true, maxAnimalsData=32, mapTransparency=true, caveBlackAsClear=false, caveModeThreshold=2, legacyIcons=false, netherShader=jm.common.map_filter.default, caveIgnoreGlass=true, mapTopography=true, renderDistanceCaveMax=0, mapAntialiasing=true, colorSelf=#0000ff, cachePlayersData=2000, mapOnlyPlayerChunk=false, nightShader=jm.common.map_filter.default, cacheMobsData=3000, drawStepUpdateRate=500, cachePlayerData=1000, splashViewed=null, colorHostile=#ff0000, topoShader=jm.common.map_filter.default, allowMiniMapBehindScreens=true, cacheAnimalsData=3000, ignoreHeightmaps=false, lodsEnabled=true, themeName=Purist, mapCaveLighting=true, singleMultiplayerFolder=false, renderDelay=500, mobIconFade=true, serverIp=false, glErrorChecking=false, autoMapPoll=2000}
+[19:34:47] [Render thread/INFO] [JourneymapClient] initialize EXIT, elapsed count 1 avg 440,36ms
+[19:35:33] [Render thread/INFO] [JourneymapClientNeoForge] Journeymap PostInit
+[19:35:33] [Render thread/DEBUG] [JourneymapClient] postInitialize ENTER
+[19:35:33] [Render thread/TRACE] [ThemeLoader] Initializing themes ...
+[19:35:33] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:35:33] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/victorian_ destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\victorian_ overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:35:33] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:35:33] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/flat destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\flat overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:35:33] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:35:33] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/vault_flat destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\vault_flat overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:35:33] [Render thread/INFO] [NeoForgeHooks] ModFileLocation:file:/E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:35:33] [Render thread/DEBUG] [FileHandler] ZipFilePath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar zipEntryName:assets/journeymap/theme/vault destDir:E:\games\x_launcher\instances\test111\journeymap\icon\theme\vault overWrite:true fromPath:E:/games/x_launcher/instances/test111/mods/journeymap-neoforge-1.21.1-6.0.12.jar
+[19:35:34] [Render thread/INFO] [ThemeLoader] Preloaded theme textures: 73
+[19:35:34] [Render thread/DEBUG] [StatTimer] elapsed was slow: 1143.8717
+[19:35:34] [Render thread/INFO] [JourneymapClient] postInitialize EXIT, elapsed count 1 avg 1143,87ms
+[19:35:37] [Render thread/INFO] [ColorPalette] Color palette file generated for 0 blockstates in 15ms for: Default Palette
+[19:42:27] [Render thread/INFO] [PlayerConnectHandler] onDisconnect: world is null
+[19:42:27] [Server thread/INFO] [NeoForgeConfig] Loading JourneyMap Forge Configs
+[19:42:33] [Server thread/INFO] [PluginHelper] Found @JourneyMapPlugin: journeymap.api.plugins.LoadedChunkOverlayPlugin
+[19:42:34] [Server thread/INFO] [PluginHelper] Initialized IJourneyMapPlugin as:journeymap.api.plugins.LoadedChunkOverlayPlugin: for:journeymap_chunk_overlay
+[19:42:34] [Server thread/INFO] [PropertiesBase] global (FirstLoaded) Setting config file to version "6.0.12": journeymap.server.global.config
+[19:42:34] [Server thread/INFO] [PropertiesBase] global (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\server\6.0\journeymap.server.global.config
+[19:42:34] [Server thread/INFO] [PropertiesBase] default (FirstLoaded) Setting config file to version "6.0.12": journeymap.server.default.config
+[19:42:34] [Server thread/INFO] [PropertiesBase] default (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\server\6.0\journeymap.server.default.config
+[19:42:34] [Server thread/INFO] [PropertiesBase] minecraft~overworld (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\server\6.0\journeymap.server.minecraft~overworld.config
+[19:42:34] [Server thread/INFO] [PropertiesBase] minecraft~the_end (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\server\6.0\journeymap.server.minecraft~the_end.config
+[19:42:34] [Server thread/INFO] [PropertiesBase] earthplatform~cubic (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\server\6.0\journeymap.server.earthplatform~cubic.config
+[19:42:34] [Server thread/INFO] [PropertiesBase] minecraft~the_nether (Valid) Creating config file: E:\games\x_launcher\instances\test111\journeymap\server\6.0\journeymap.server.minecraft~the_nether.config
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Connection initiated with Journeymap Server: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Teleport Enabled: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set waypointTeleportOnly: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointTeleportOnly: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Expanded Radar Enabled: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server Admin Enabled: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set show in-game beacons: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set waypoints allowed: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set Server Admin read only mode: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set maxSurfaceRenderDistance to: 0
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server setmaxCaveRenderDistance to: 0
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow mutliplayer options: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointsOnly: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set playersManageGlobalWaypoints: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow radarLateralDistance options: 512
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow radarVerticalDistance options: 320
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxAnimalsData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxAmbientCreaturesData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxMobsData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxPlayersData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxVillagersData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow playerRadarNamesEnabled options: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow minimapEnabled options: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow hideCoordinates options: false
+[19:42:44] [Render thread/INFO] [HandshakePacket] JourneyMap server version: 6.0.12 (client version: 6.0.12)
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Connection initiated with Journeymap Server: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Teleport Enabled: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set waypointTeleportOnly: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointTeleportOnly: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Expanded Radar Enabled: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server Admin Enabled: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set show in-game beacons: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set waypoints allowed: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set Server Admin read only mode: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set maxSurfaceRenderDistance to: 0
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server setmaxCaveRenderDistance to: 0
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow mutliplayer options: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointsOnly: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set playersManageGlobalWaypoints: false
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow radarLateralDistance options: 512
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow radarVerticalDistance options: 320
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxAnimalsData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxAmbientCreaturesData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxMobsData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxPlayersData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow maxVillagersData options: 128
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow playerRadarNamesEnabled options: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow minimapEnabled options: true
+[19:42:44] [Render thread/INFO] [InternalStateHandler] Server set allow hideCoordinates options: false
+[19:42:45] [Server thread/INFO] [HandshakePacket] JourneyMap client version for Khim_Khaosow: 6.0.12 (server version: 6.0.12)
+[19:42:54] [Render thread/INFO] [HandshakePacket] JourneyMap server version: 6.0.12 (client version: 6.0.12)
+[19:42:58] [Render thread/WARN] [PropertiesBase] core (Initialized) Bad configField entry during updateFrom(): optionsManagerViewed=null
+[19:42:58] [Render thread/WARN] [PropertiesBase] core (Initialized) Bad configField entry during updateFrom(): splashViewed=null
+[19:42:59] [Render thread/INFO] [WaypointGroupStore] Loaded 0 waypoint groups from disk.
+[19:42:59] [Render thread/INFO] [LegacyWaypointFileMigrator] 0 Legacy waypoints found that need to be migrated and backed up.
+[19:42:59] [Render thread/INFO] [ColorPalette] Color palette file generated for 0 blockstates in 0ms for: E:\games\x_launcher\instances\test111\journeymap\colorpalette.json
+[19:42:59] [Render thread/INFO] [ColorPalette] Color palette file generated for 0 blockstates in 0ms for: E:\games\x_launcher\instances\test111\journeymap\data\sp\Новый мир\colorpalette.json
+[19:42:59] [Render thread/INFO] [JourneymapClient] Mapping started in E:\games\x_launcher\instances\test111\journeymap\data\sp\Новый мир\overworld. Memory: 6776MB total, 1708MB free 
+[19:42:59] [Render thread/INFO] [JMChunkCache] JMChunkCache: opened at E:\games\x_launcher\instances\test111\journeymap\data\sp\Новый мир\overworld\chunk_cache
+[19:42:59] [Render thread/INFO] [WaypointHandler] WaypointBackend selected: Server (was=null, shouldBeRemote=true, isJMServer=true, serverManagedWP=true, isServerManagedWaypointConnection=true, hasSingleplayerServer=true)
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Connection initiated with Journeymap Server: true
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Teleport Enabled: false
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set waypointTeleportOnly: false
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointTeleportOnly: false
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Expanded Radar Enabled: true
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server Admin Enabled: false
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set show in-game beacons: true
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set waypoints allowed: true
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set Server Admin read only mode: true
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set maxSurfaceRenderDistance to: 0
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server setmaxCaveRenderDistance to: 0
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow mutliplayer options: true
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointsOnly: false
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set playersManageGlobalWaypoints: false
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow radarLateralDistance options: 512
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow radarVerticalDistance options: 320
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow maxAnimalsData options: 128
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow maxAmbientCreaturesData options: 128
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow maxMobsData options: 128
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow maxPlayersData options: 128
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow maxVillagersData options: 128
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow playerRadarNamesEnabled options: true
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow minimapEnabled options: true
+[19:42:59] [Render thread/INFO] [InternalStateHandler] Server set allow hideCoordinates options: false
+[19:43:00] [JM-task-2/INFO] [ModBlockDelegate] Custom modded block handling enabled for create
+[19:43:05] [Render thread/INFO] [JourneymapClient] Mapping halted in E:\games\x_launcher\instances\test111\journeymap\data\sp\Новый мир\minecraft:overworld
+[19:43:05] [Render thread/INFO] [JourneymapClient] Mapping halted in E:\games\x_launcher\instances\test111\journeymap\data\sp\Новый мир\minecraft:overworld
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Connection initiated with Journeymap Server: true
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Teleport Enabled: false
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set waypointTeleportOnly: false
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointTeleportOnly: false
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Expanded Radar Enabled: true
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server Admin Enabled: false
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set show in-game beacons: true
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set waypoints allowed: true
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set Server Admin read only mode: true
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set maxSurfaceRenderDistance to: 0
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server setmaxCaveRenderDistance to: 0
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow mutliplayer options: true
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointsOnly: false
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set playersManageGlobalWaypoints: false
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow radarLateralDistance options: 512
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow radarVerticalDistance options: 320
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow maxAnimalsData options: 128
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow maxAmbientCreaturesData options: 128
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow maxMobsData options: 128
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow maxPlayersData options: 128
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow maxVillagersData options: 128
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow playerRadarNamesEnabled options: true
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow minimapEnabled options: true
+[19:43:06] [Render thread/INFO] [InternalStateHandler] Server set allow hideCoordinates options: false
+[19:43:11] [Render thread/WARN] [PropertiesBase] core (Initialized) Bad configField entry during updateFrom(): optionsManagerViewed=null
+[19:43:11] [Render thread/WARN] [PropertiesBase] core (Initialized) Bad configField entry during updateFrom(): splashViewed=null
+[19:43:11] [Render thread/ERROR] [JMLogger] java.lang.NullPointerException: Cannot invoke "net.minecraft.resources.ResourceLocation.getPath()" because "biomeResource" is null
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.common.helper.BiomeHelper.getTranslatedBiomeName(BiomeHelper.java:45)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.common.helper.BiomeHelper.getTranslatedBiomeName(BiomeHelper.java:29)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.PlayerData.getPlayerBiome(PlayerData.java:99)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.PlayerData.load(PlayerData.java:81)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.PlayerData.load(PlayerData.java:26)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$LoadingValueReference.loadFuture(LocalCache.java:3571)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$Segment.loadSync(LocalCache.java:2313)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$Segment.lockedGetOrLoad(LocalCache.java:2190)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$Segment.get(LocalCache.java:2080)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache.get(LocalCache.java:4012)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache.getOrLoad(LocalCache.java:4035)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$LocalLoadingCache.get(LocalCache.java:5013)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.DataCache.getPlayer(DataCache.java:397)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.DataCache.getPlayer(DataCache.java:236)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.model.map.MapState.refresh(MapState.java:162)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.ui.minimap.MiniMap.initGridRenderer(MiniMap.java:163)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.ui.minimap.MiniMap.reset(MiniMap.java:765)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.ui.UIManager.reset(UIManager.java:867)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.JourneymapClient.reset(JourneymapClient.java:810)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.JourneymapClient.startMapping(JourneymapClient.java:689)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.task.main.MappingMonitorTask.perform(MappingMonitorTask.java:95)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.task.main.MainTaskController.performTasks(MainTaskController.java:83)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.JourneymapClient.performMainThreadTasks(JourneymapClient.java:829)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.event.handlers.StateTickHandler.onClientTick(StateTickHandler.java:38)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.event.NeoForgeClientTickEvent.onClientTick(NeoForgeClientTickEvent.java:19)
+	at MC-BOOTSTRAP/net.neoforged.bus/net.neoforged.bus.EventBus.post(EventBus.java:360)
+	at MC-BOOTSTRAP/net.neoforged.bus/net.neoforged.bus.EventBus.post(EventBus.java:328)
+	at TRANSFORMER/neoforge@21.1.269/net.neoforged.neoforge.client.ClientHooks.fireClientTickPost(ClientHooks.java:1077)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.tick(Minecraft.java:1915)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.runTick(Minecraft.java:1161)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.redirect$dkl000$projectatmosphere$wrapRunTick(Minecraft.java:14008)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.run(Minecraft.java:807)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:230)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at MC-BOOTSTRAP/fml_loader@4.0.46/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136)
+	at MC-BOOTSTRAP/fml_loader@4.0.46/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124)
+	at MC-BOOTSTRAP/fml_loader@4.0.46/net.neoforged.fml.loading.targets.CommonClientLaunchHandler.runService(CommonClientLaunchHandler.java:32)
+	at MC-BOOTSTRAP/fml_loader@4.0.46/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23)
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210)
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69)
+
+[19:43:11] [Render thread/INFO] [WaypointGroupStore] Loaded 0 waypoint groups from disk.
+[19:43:11] [Render thread/INFO] [LegacyWaypointFileMigrator] 0 Legacy waypoints found that need to be migrated and backed up.
+[19:43:11] [Render thread/INFO] [ColorPalette] Color palette file generated for 0 blockstates in 0ms for: E:\games\x_launcher\instances\test111\journeymap\colorpalette.json
+[19:43:11] [Render thread/INFO] [ColorPalette] Color palette file generated for 0 blockstates in 1ms for: E:\games\x_launcher\instances\test111\journeymap\data\sp\Новый мир\colorpalette.json
+[19:43:11] [Render thread/INFO] [JourneymapClient] Mapping started in E:\games\x_launcher\instances\test111\journeymap\data\sp\Новый мир\earthplatform~cubic. Memory: 6776MB total, 2483MB free 
+[19:43:11] [Render thread/INFO] [JMChunkCache] JMChunkCache: opened at E:\games\x_launcher\instances\test111\journeymap\data\sp\Новый мир\earthplatform~cubic\chunk_cache
+[19:43:11] [Render thread/INFO] [WaypointHandler] WaypointBackend selected: Server (was=null, shouldBeRemote=true, isJMServer=true, serverManagedWP=true, isServerManagedWaypointConnection=true, hasSingleplayerServer=true)
+[19:43:11] [Render thread/INFO] [ChatLog] JourneyMap: Нажмите [О].
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Connection initiated with Journeymap Server: true
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Teleport Enabled: false
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set waypointTeleportOnly: false
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointTeleportOnly: false
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Expanded Radar Enabled: true
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server Admin Enabled: false
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set show in-game beacons: true
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set waypoints allowed: true
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set Server Admin read only mode: true
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set maxSurfaceRenderDistance to: 0
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server setmaxCaveRenderDistance to: 0
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow mutliplayer options: true
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set globalWaypointsOnly: false
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set playersManageGlobalWaypoints: false
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow radarLateralDistance options: 512
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow radarVerticalDistance options: 320
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow maxAnimalsData options: 128
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow maxAmbientCreaturesData options: 128
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow maxMobsData options: 128
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow maxPlayersData options: 128
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow maxVillagersData options: 128
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow playerRadarNamesEnabled options: true
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow minimapEnabled options: true
+[19:43:12] [Render thread/INFO] [InternalStateHandler] Server set allow hideCoordinates options: false
+[20:00:06] [Render thread/ERROR] [JMLogger] java.lang.NullPointerException: Cannot invoke "net.minecraft.resources.ResourceLocation.getPath()" because "biomeResource" is null
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.common.helper.BiomeHelper.getTranslatedBiomeName(BiomeHelper.java:45)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.common.helper.BiomeHelper.getTranslatedBiomeName(BiomeHelper.java:29)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.PlayerData.getPlayerBiome(PlayerData.java:99)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.PlayerData.load(PlayerData.java:81)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.PlayerData.load(PlayerData.java:26)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$LoadingValueReference.loadFuture(LocalCache.java:3571)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$Segment.loadSync(LocalCache.java:2313)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$Segment.lockedGetOrLoad(LocalCache.java:2190)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$Segment.get(LocalCache.java:2080)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache.get(LocalCache.java:4012)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache.getOrLoad(LocalCache.java:4035)
+	at MC-BOOTSTRAP/com.google.common@32.1.2-jre/com.google.common.cache.LocalCache$LocalLoadingCache.get(LocalCache.java:5013)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.DataCache.getPlayer(DataCache.java:397)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.data.DataCache.getPlayer(DataCache.java:236)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.ui.minimap.MiniMap.autoDayNight(MiniMap.java:683)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.ui.minimap.MiniMap.drawMap(MiniMap.java:248)
+	at TRANSFORMER/journeymap@1.21.1-6.0.12/journeymap.client.event.handlers.ScreenEventHandler.onScreenPreRender(ScreenEventHandler.java:66)
+	at TRANSFORMER/neoforge@21.1.269/net.neoforged.neoforge.client.ClientHooks.handler$zfg000$journeymap$preLayerScreenEvent(ClientHooks.java:1703)
+	at TRANSFORMER/neoforge@21.1.269/net.neoforged.neoforge.client.ClientHooks.drawScreen(ClientHooks.java)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.renderer.GameRenderer.render(GameRenderer.java:1092)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.runTick(Minecraft.java:1195)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.redirect$dkl000$projectatmosphere$wrapRunTick(Minecraft.java:14008)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.Minecraft.run(Minecraft.java:807)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.main.Main.main(Main.java:230)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at MC-BOOTSTRAP/fml_loader@4.0.46/net.neoforged.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:136)
+	at MC-BOOTSTRAP/fml_loader@4.0.46/net.neoforged.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:124)
+	at MC-BOOTSTRAP/fml_loader@4.0.46/net.neoforged.fml.loading.targets.CommonClientLaunchHandler.runService(CommonClientLaunchHandler.java:32)
+	at MC-BOOTSTRAP/fml_loader@4.0.46/net.neoforged.fml.loading.targets.CommonLaunchHandler.lambda$launchService$4(CommonLaunchHandler.java:118)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.run(Launcher.java:103)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.Launcher.main(Launcher.java:74)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@11.0.5/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23)
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.run(BootstrapLauncher.java:210)
+	at cpw.mods.bootstraplauncher@2.0.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:69)
+
+[20:01:43] [Render thread/INFO] [TextureCache] [JourneyMap]: Purging Theme Images
+[20:01:43] [Render thread/INFO] [TextureCache] [JourneyMap]: Purging Region Images
+[20:01:43] [Render thread/INFO] [TextureCache] [JourneyMap]: Purging Mob Icon Images
+[20:01:43] [Render thread/INFO] [WaypointHandler] WaypointBackend selected: Client (was=Server, shouldBeRemote=false, isJMServer=false, serverManagedWP=false, isServerManagedWaypointConnection=false, hasSingleplayerServer=false)
+[20:01:43] [Render thread/INFO] [WaypointGroupStore] Loaded 0 waypoint groups from disk.
+[20:01:43] [Render thread/INFO] [WaypointStore] Loaded 0 waypoints from disk.
+[20:01:43] [Render thread/INFO] [LegacyWaypointFileMigrator] 0 Legacy waypoints found that need to be migrated and backed up.
+[20:01:43] [Render thread/INFO] [WaypointHandler] WaypointBackend selected: Client (was=null, shouldBeRemote=false, isJMServer=false, serverManagedWP=false, isServerManagedWaypointConnection=false, hasSingleplayerServer=false)
+[20:01:43] [Render thread/INFO] [JourneymapClient] Mapping halted in E:\games\x_launcher\instances\test111\journeymap\data\mp\offline\earthplatform:cubic
+[20:01:43] [Render thread/INFO] [JourneymapClient] Mapping halted in E:\games\x_launcher\instances\test111\journeymap\data\mp\offline\earthplatform:cubic
+[20:01:56] [Render thread/INFO] [PlayerConnectHandler] onDisconnect: world is null
